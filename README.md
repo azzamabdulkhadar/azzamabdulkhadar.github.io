@@ -4,12 +4,22 @@ A modern, fully responsive personal portfolio showcasing my skills, experience, 
 
 🌐 **Live:** [azzamabdulkhadar.github.io](https://azzamabdulkhadar.github.io/)
 
+![Portfolio hero section, light theme](docs/screenshots/hero-light.jpg)
+
+<details>
+<summary>Dark theme</summary>
+
+![Portfolio hero section, dark theme](docs/screenshots/hero-dark.jpg)
+
+</details>
+
 ## ✨ Features
 
 - **Multi-language support** — English, Hindi, Kannada, Urdu (via react-i18next)
-- **Four themes** — Dark, Light, Avocet, Avocet Light. Avocet Light is the default; the choice persists in `localStorage`
-- **Animated UI** — Framer Motion scroll and page transitions, with `prefers-reduced-motion` respected
-- **AI Chat Assistant** — Ask about my skills, projects, or experience. Falls back across multiple providers so a single rate limit doesn't break the chat
+- **Two themes** — Dark (midnight ink, lime accent) and Light (warm paper, plum accent). Follows the system setting on first visit, switches with a circular reveal, and the choice persists in `localStorage`
+- **3D particle hero** — A Three.js particle swarm that morphs between shapes, reacts to the cursor and uses a four-colour gradient
+- **Motion effects** — Smooth scrolling (Lenis), custom cursor, split/scramble/scroll-reveal text, hover text rolls and magnetic buttons, all respecting `prefers-reduced-motion`
+- **AI Chat Assistant** — Ask about my skills, projects, or experience. The launcher is a little blob whose eyes follow the cursor. Falls back across multiple providers so a single rate limit doesn't break the chat
 - **Mini Games** — Skill Quiz, Dino Runner, Flappy Bird in a fullscreen modal (lazy-loaded, so they add nothing to the initial bundle)
 - **Project Showcase** — Detail modal with image carousel, swipe support, highlights, tech stack, and live/GitHub links
 - **Experience detail view** — On phones each role collapses to a tappable card that opens a bottom sheet, instead of rendering every bullet inline
@@ -36,6 +46,8 @@ The layout is driven by fluid design tokens rather than a stack of breakpoint ov
 | Category | Technologies |
 |----------|-------------|
 | Frontend | React 19, Vite 8, Framer Motion 12 |
+| 3D | Three.js, React Three Fiber (custom GLSL particle shaders) |
+| Scrolling | Lenis |
 | Styling | CSS custom properties, inline styles, scoped `<style>` blocks |
 | Icons | lucide-react, plus inlined GitHub/LinkedIn brand marks |
 | i18n | react-i18next (4 languages) |
@@ -59,10 +71,13 @@ The layout is driven by fluid design tokens rather than a stack of breakpoint ov
 src/
 ├── assets/            # Profile photo, certificates, project images
 ├── components/        # UI sections (Hero, About, Skills, …)
-│   ├── games/         # GamesModal, QuizGame, DinoGame, FlappyBird
+│   ├── fx/            # Motion effects: Cursor, SmoothScroll, SplitText, RollText, Magnetic, …
+│   ├── games/         # GamesModal, ArcadeChrome, QuizGame, DinoGame, FlappyBird
+│   ├── hero/          # HeroScene.jsx (Three.js particles), shapes.js
 │   └── icons/         # BrandIcons.jsx (GitHub / LinkedIn marks)
-├── data/              # projects.js — project metadata
+├── data/              # projects.js, chatContext.js (chat assistant knowledge)
 ├── hooks/             # useMediaQuery.js
+├── lib/               # motion.js — shared easing and scroll helpers
 ├── locales/           # en, hi, kn, ur
 ├── services/          # aiProvider.js, quizGenerator.js
 ├── App.jsx            # Root layout
@@ -71,8 +86,11 @@ src/
 ├── i18n.jsx           # i18next config
 ├── theme.json         # Design-system colour reference (not imported at runtime)
 └── ThemeContext.jsx   # Theme provider + localStorage persistence
+docs/
+└── screenshots/       # README images
 public/
-├── azzamIcon.png      # Favicon
+├── azzamIcon*.png     # Favicon and logo sizes
+├── og-image.png       # Social share preview
 ├── azzamResume/       # Resume PDF
 ├── robots.txt
 └── sitemap.xml
@@ -122,10 +140,10 @@ VITE_EMAILJS_PUBLIC_KEY=
 
 > **Note:** Vite inlines any `VITE_`-prefixed variable into the client bundle, so these keys are visible to anyone who views the deployed site. Use keys that are rate-limited and disposable, and rotate them if abused. Anything requiring real secrecy belongs behind a backend proxy.
 
-## 🎨 Adding a theme
+## 🎨 Changing theme colours
 
-1. Add a `[data-theme="your-theme"]` block in `src/index.css`, defining the same custom properties as the existing themes.
-2. Add an entry to `themeOptions` in `src/components/Navbar.jsx`.
+- Site colours live in the `[data-theme="dark"]` and `[data-theme="light"]` blocks in `src/index.css` (`--accent`, `--accent-2`, `--accent-3`, …).
+- The hero particle colours are set separately in `PALETTES` in `src/components/hero/HeroScene.jsx`.
 
 ## 📦 Deployment
 

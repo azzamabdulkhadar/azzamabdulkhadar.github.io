@@ -27,3 +27,15 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+
+# OS files
+Thumbs.db
+desktop.ini
+
+# Local dev/test artifacts (agent scripts, screenshots, Playwright output)
+.agents/
+test-results/
+playwright-report/
+.vite/
