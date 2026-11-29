@@ -35,7 +35,7 @@ export default class ErrorBoundary extends Component {
           <button
             onClick={this.handleReset}
             style={{
-              background: 'var(--gradient)', color: '#fff', border: 'none',
+              background: 'var(--accent)', color: 'var(--on-accent)', border: 'none',
               borderRadius: 'var(--radius-sm)', padding: '0.6rem 1.2rem',
               cursor: 'pointer', fontFamily: 'var(--font)', fontWeight: 600,
             }}

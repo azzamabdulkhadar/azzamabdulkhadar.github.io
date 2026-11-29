@@ -1,211 +1,183 @@
-import { Mail } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { GitHubIcon, LinkedInIcon } from './icons/BrandIcons';
+import ProximityText from './fx/ProximityText';
+import RollText from './fx/RollText';
+import Magnetic from './fx/Magnetic';
 
-const SOCIALS = [
-  { id: 'github', icon: <GitHubIcon size={18} />, href: 'https://github.com/azzamabdulkhadar', label: 'GitHub' },
-  { id: 'linkedin', icon: <LinkedInIcon size={18} />, href: 'https://linkedin.com/in/azzamabdulkhadar', label: 'LinkedIn' },
-  { id: 'email', icon: <Mail size={18} />, href: 'mailto:azzamcse@gmail.com', label: 'Email' },
+const SECTIONS = ['about', 'skills', 'projects', 'experience', 'education', 'certificates', 'contact'];
+const ELSEWHERE = [
+  { key: 'github', label: 'GitHub', href: 'https://github.com/azzamabdulkhadar' },
+  { key: 'linkedin', label: 'LinkedIn', href: 'https://linkedin.com/in/azzamabdulkhadar' },
+  { key: 'email', label: 'Email', href: 'mailto:azzamcse@gmail.com' },
+  { key: 'resume', href: '/azzamResume/Azzam_Resume.pdf', download: 'Azzam_Resume.pdf' },
 ];
+
+const timeFmt = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata',
+});
+
+function useIstTime() {
+  const [time, setTime] = useState(() => timeFmt.format(new Date()));
+  useEffect(() => {
+    const id = setInterval(() => setTime(timeFmt.format(new Date())), 15000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+const scrollToId = (id) => (e) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  if (window.__lenis) window.__lenis.scrollTo(el, { offset: -20 });
+  else el.scrollIntoView({ behavior: 'smooth' });
+};
+
+const toTop = () => {
+  if (window.__lenis) window.__lenis.scrollTo(0);
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
 export default function Footer() {
   const { t } = useTranslation();
+  const time = useIstTime();
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="site-footer">
-      <div className="footer-inner">
-        {/* Top row: brand on the left, links on the right */}
-        <div className="footer-top">
-          <a href="#" className="footer-brand" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            <img src="/azzamIcon.png" alt="" className="footer-logo" />
-            <span className="footer-brand-text">
-              <span className="footer-brand-name">Azzam</span>
-              {/* Initials on very narrow screens so the brand and links stay on
-                  one row. Full text stays in the accessibility tree. */}
-              <span className="footer-brand-sub">
-                <span className="footer-brand-sub-full">Abdul Khadar</span>
-                <span className="footer-brand-sub-short" aria-hidden="true">AK</span>
-              </span>
-            </span>
-          </a>
-
-          <nav className="footer-socials" aria-label="Social links">
-            {SOCIALS.map(({ id, icon, href, label }) => (
-              <a
-                key={id}
-                href={href}
-                target={href.startsWith('mailto:') ? undefined : '_blank'}
-                rel="noreferrer"
-                aria-label={label}
-                title={label}
-              >
-                {icon}
-              </a>
-            ))}
+    <footer className="ft">
+      <div className="ft-inner">
+        <div className="ft-cols">
+          <nav className="ft-col" aria-label={t('footer.navigate')}>
+            <span className="ft-k t-mono">{t('footer.navigate')}</span>
+            <ul>
+              {SECTIONS.map(id => (
+                <li key={id}>
+                  <a className="ft-link roll-host" href={`#${id}`} onClick={scrollToId(id)}>
+                    <RollText>{t(`nav.${id}`)}</RollText>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
+
+          <div className="ft-col">
+            <span className="ft-k t-mono">{t('footer.elsewhere')}</span>
+            <ul>
+              {ELSEWHERE.map(l => (
+                <li key={l.key}>
+                  <a
+                    className="ft-link roll-host"
+                    href={l.href}
+                    target={l.href.startsWith('http') ? '_blank' : undefined}
+                    rel="noreferrer"
+                    download={l.download}
+                  >
+                    <RollText>{l.label ?? t('footer.resume')}</RollText>
+                    <ArrowUpRight size={14} className="ft-arrow" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="ft-col ft-col-end">
+            <span className="ft-k t-mono">{t('footer.localTime')}</span>
+            <p className="ft-time" dir="ltr">
+              <span>{time}</span> <small className="t-mono">IST · Hyderabad</small>
+            </p>
+            <Magnetic strength={0.4}>
+              <button type="button" className="ft-top" onClick={toTop} aria-label={t('footer.backToTop')}>
+                <ArrowUp size={20} />
+              </button>
+            </Magnetic>
+          </div>
         </div>
 
-        {/* Centred copyright below */}
-        <div className="footer-bottom">
-          <p>{t('footer.text')}</p>
+        {/* Letters swell toward the cursor (variable font axes) */}
+        <div className="ft-mark" dir="ltr">
+          <ProximityText text="Azzam" className="ft-mark-name" radius={420} from={{ wght: 250, wdth: 75 }} to={{ wght: 800, wdth: 100 }} />
+          <span className="ft-mark-sub t-serif">Abdul Khadar</span>
+        </div>
+
+        <div className="ft-bottom">
+          <p>{t('footer.text').replace(/\d{4}/, String(year))}</p>
         </div>
       </div>
-
-      <style>{footerStyles}</style>
+      <style>{ftStyles}</style>
     </footer>
   );
 }
 
-const footerStyles = `
-  .site-footer {
-    border-top: 1px solid var(--border);
-    padding: var(--space-lg) var(--gutter);
+const ftStyles = `
+  .ft {
+    position: relative;
+    padding: clamp(3.5rem, 8vw, 6rem) var(--gutter) clamp(1.5rem, 3vw, 2rem);
     background: var(--bg);
+    border-top: 1px solid var(--border-strong);
+    overflow: hidden;
   }
-
-  .footer-inner {
-    max-width: var(--container);
-    margin: 0 auto;
+  .ft-inner { max-width: var(--container); margin: 0 auto; }
+  .ft-cols {
+    display: grid; grid-template-columns: 1fr 1fr 1.2fr;
+    gap: clamp(2rem, 5vw, 4rem);
   }
-
-  /* nowrap keeps the brand on the left and links on the right at every width;
-     the tightening steps below prevent overflow instead of allowing a wrap. */
-  .footer-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    gap: 1rem;
-    flex-wrap: nowrap;
+  .ft-k { display: block; color: var(--text-dim); margin-bottom: 1.1rem; }
+  .ft-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; }
+  .ft-link {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    color: var(--text-h); text-decoration: none;
+    font-family: var(--display); font-size: clamp(1.05rem, 1.5vw, 1.3rem); font-weight: 500; letter-spacing: -0.015em;
   }
-
-  /* ─── Brand ─── */
-  .footer-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    min-width: 0;
+  .ft-link .roll-inner::after { color: var(--accent); }
+  .ft-arrow { color: var(--text-dim); transition: transform 0.4s var(--ease-out), color 0.3s; }
+  .ft-link:hover .ft-arrow { color: var(--accent); transform: translate(2px, -2px); }
+  [dir="rtl"] .ft-arrow { transform: scaleX(-1); }
+  .ft-col-end { display: flex; flex-direction: column; align-items: flex-end; text-align: end; }
+  .ft-time { font-family: var(--display); font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 600; letter-spacing: -0.04em; color: var(--text-h); line-height: 1; font-variant-numeric: tabular-nums; }
+  .ft-time small { font-size: var(--text-xs); color: var(--text-dim); letter-spacing: 0.1em; font-weight: 400; }
+  .ft-top {
+    margin-top: 1.75rem;
+    width: 64px; height: 64px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent); border: 0; cursor: pointer;
   }
+  .ft-top svg { transition: transform 0.5s var(--ease-out); }
+  .ft-top:hover svg { transform: translateY(-4px); }
 
-  .footer-logo {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    flex-shrink: 0;
+  .ft-mark {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
+    margin-top: clamp(3rem, 7vw, 5rem);
+    padding-bottom: clamp(1rem, 2vw, 1.5rem);
+    border-bottom: 1px solid var(--border-strong);
   }
-
-  .footer-brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-  }
-
-  .footer-brand-name {
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 700;
-    font-size: 1rem;
+  .ft-mark-name {
+    display: block;
+    font-family: var(--display);
+    font-size: clamp(6rem, 30vw, 28rem);
+    line-height: 0.78; letter-spacing: -0.06em;
     color: var(--text-h);
-    letter-spacing: -0.3px;
-    transition: color 0.2s;
     white-space: nowrap;
   }
-
-  .footer-brand:hover .footer-brand-name {
-    color: var(--accent);
+  .ft-mark-sub {
+    font-size: clamp(1.2rem, 3vw, 2.6rem); color: var(--accent);
+    padding-bottom: 0.4em; white-space: nowrap;
   }
 
-  .footer-brand-sub {
-    font-size: 0.68rem;
-    font-weight: 500;
-    color: var(--text);
-    opacity: 0.8;
-    white-space: nowrap;
+  .ft-bottom {
+    display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    padding-top: 1.25rem; color: var(--text-dim); font-size: var(--text-sm);
   }
 
-  /* ─── Social links ─── */
-  .footer-socials {
-    display: flex;
-    gap: var(--space-sm);
-    flex-shrink: 0;
-  }
+  :lang(ur) .ft-bottom, :lang(ur) .ft-link { line-height: 2; }
+  :lang(ur) .ft-col ul { gap: 0.9rem; }
 
-  .footer-socials a {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text);
-    transition: color 0.2s, border-color 0.2s, transform 0.2s;
-  }
-
-  .footer-socials a:hover {
-    color: var(--accent);
-    border-color: var(--accent);
-    transform: translateY(-2px);
-  }
-
-  /* ─── Copyright ─── */
-  .footer-bottom {
-    margin-top: var(--space-md);
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--border);
-    text-align: center;
-  }
-
-  .footer-bottom p {
-    color: var(--text);
-    font-size: var(--text-sm);
-  }
-
-  .footer-brand-sub-short {
-    display: none;
-    letter-spacing: 0.08em;
-    font-weight: 600;
-  }
-
-  /* The brand and links stay on one row at every width. These steps tighten
-     spacing so they never wrap or overflow on small phones. */
-  @media (max-width: 420px) {
-    .footer-logo {
-      width: 28px;
-      height: 28px;
-    }
-    .footer-brand-name {
-      font-size: 0.95rem;
-    }
-    .footer-socials {
-      gap: 0.4rem;
-    }
-    .footer-socials a {
-      width: 34px;
-      height: 34px;
-    }
-  }
-
-  /* Below this the full surname no longer fits alongside three buttons, so
-     swap in initials. Visually hidden full text keeps screen readers correct. */
-  @media (max-width: 360px) {
-    .footer-brand-sub-full {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    .footer-brand-sub-short {
-      display: inline;
-    }
-    .footer-socials a {
-      width: 32px;
-      height: 32px;
-    }
+  @media (max-width: 760px) {
+    .ft-cols { grid-template-columns: 1fr 1fr; }
+    .ft-col-end { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; text-align: start; flex-wrap: wrap; }
+    .ft-col-end .ft-k { width: 100%; margin-bottom: 0; }
+    .ft-top { margin-top: 0; }
+    .ft-mark { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+    .ft-mark-sub { padding-bottom: 0; }
   }
 `;

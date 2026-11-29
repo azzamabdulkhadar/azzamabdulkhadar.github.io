@@ -1,0 +1,34 @@
+{
+  "en": {
+    "about.now": "Now",
+    "about.before": "Before",
+    "about.byNumbers": "By the numbers",
+    "about.whatIDo": "What I do",
+    "skills.hint": "Pick a layer of the stack",
+    "skills.tools": "tools"
+  },
+  "hi": {
+    "about.now": "अभी",
+    "about.before": "पहले",
+    "about.byNumbers": "आँकड़ों में",
+    "about.whatIDo": "मैं क्या करता हूँ",
+    "skills.hint": "स्टैक की एक परत चुनें",
+    "skills.tools": "टूल्स"
+  },
+  "kn": {
+    "about.now": "ಈಗ",
+    "about.before": "ಹಿಂದೆ",
+    "about.byNumbers": "ಅಂಕಿಅಂಶಗಳಲ್ಲಿ",
+    "about.whatIDo": "ನಾನು ಏನು ಮಾಡುತ್ತೇನೆ",
+    "skills.hint": "ಸ್ಟ್ಯಾಕ್‌ನ ಒಂದು ಪದರವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "skills.tools": "ಉಪಕರಣಗಳು"
+  },
+  "ur": {
+    "about.now": "ابھی",
+    "about.before": "پہلے",
+    "about.byNumbers": "اعداد و شمار میں",
+    "about.whatIDo": "میں کیا کرتا ہوں",
+    "skills.hint": "اسٹیک کی ایک پرت منتخب کریں",
+    "skills.tools": "ٹولز"
+  }
+}

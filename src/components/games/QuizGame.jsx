@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { questions, POINTS, getLevel, LEVELS } from './quizData';
 import { generateQuizQuestions } from '../../services/quizGenerator';
-import { CheckCircle, XCircle, Trophy, RotateCcw, Filter, Info, X, Zap } from 'lucide-react';
+import { Check, X, RotateCcw, Info, ArrowRight, Sparkles } from 'lucide-react';
 
 const TOTAL_Q = 10;
+const EASE = [0.16, 1, 0.3, 1];
+const TOPICS = ['All', 'MERN', 'Android'];
+const pad = (n) => String(n).padStart(2, '0');
 
 function shuffle(arr) {
   return [...arr].sort(() => Math.random() - 0.5);
@@ -29,38 +32,31 @@ export default function QuizGame({ onPlayingChange }) {
   const level = getLevel(points);
   const nextLevel = LEVELS.find(l => l.min > points);
 
-  // notify parent when actively in quiz
+  // Tell the modal when a quiz is in progress (it asks before quitting)
   useEffect(() => {
     onPlayingChange?.(phase === 'quiz');
-  }, [phase]);
+  }, [phase, onPlayingChange]);
 
   const startQuiz = async () => {
     setLoading(true);
     setError(null);
     try {
       let quizPool;
-      
       if (useAI) {
-        // Generate questions from API
-        let topicForAPI = topic === 'All' ? ['MERN', 'Android'] : [topic];
-        let allQuestions = [];
-        
-        // Generate questions for each topic
-        for (const t of topicForAPI) {
-          const generated = await generateQuizQuestions(t, 'mixed', Math.ceil(TOTAL_Q / topicForAPI.length));
-          allQuestions = [...allQuestions, ...generated];
+        const topicsForAPI = topic === 'All' ? ['MERN', 'Android'] : [topic];
+        let all = [];
+        for (const tp of topicsForAPI) {
+          const generated = await generateQuizQuestions(tp, 'mixed', Math.ceil(TOTAL_Q / topicsForAPI.length));
+          all = [...all, ...generated];
         }
-        
-        quizPool = shuffle(allQuestions).slice(0, TOTAL_Q);
+        quizPool = shuffle(all).slice(0, TOTAL_Q);
       } else {
-        // Use static questions
         const filtered = topic === 'All' ? questions : questions.filter(q => q.topic === topic);
-        const easy   = shuffle(filtered.filter(q => q.level === 'Easy')).slice(0, 3);
+        const easy = shuffle(filtered.filter(q => q.level === 'Easy')).slice(0, 3);
         const medium = shuffle(filtered.filter(q => q.level === 'Medium')).slice(0, 4);
-        const hard   = shuffle(filtered.filter(q => q.level === 'Hard')).slice(0, 3);
+        const hard = shuffle(filtered.filter(q => q.level === 'Hard')).slice(0, 3);
         quizPool = shuffle([...easy, ...medium, ...hard]);
       }
-
       setPool(quizPool);
       setIdx(0);
       setSelected(null);
@@ -69,6 +65,7 @@ export default function QuizGame({ onPlayingChange }) {
       setPhase('quiz');
     } catch (err) {
       setError(err.message || 'Failed to generate questions');
+    } finally {
       setLoading(false);
     }
   };
@@ -82,673 +79,555 @@ export default function QuizGame({ onPlayingChange }) {
     const newPoints = points + earned;
     const oldLevel = getLevel(points);
     const newLevel = getLevel(newPoints);
-    
+
     setPoints(newPoints);
     setSessionPoints(sp => sp + earned);
     setAnswers(a => [...a, { correct, earned, level: q.level }]);
     localStorage.setItem('quizPoints', newPoints);
 
-    // Check if user leveled up
     if (newLevel.name !== oldLevel.name) {
       setLevelUp(newLevel);
       setShowCelebration(true);
-      setTimeout(() => setShowCelebration(false), 4000);
+      setTimeout(() => setShowCelebration(false), 3500);
     }
   };
 
   const next = () => {
-    if (idx + 1 >= pool.length) {
-      setPhase('result');
-    } else {
-      setIdx(i => i + 1);
-      setSelected(null);
-    }
+    if (idx + 1 >= pool.length) setPhase('result');
+    else { setIdx(i => i + 1); setSelected(null); }
   };
 
-  const reset = () => {
-    setPhase('intro');
-    setSelected(null);
-  };
-
+  const reset = () => { setPhase('intro'); setSelected(null); };
   const resetAll = () => {
     setPoints(0);
     localStorage.setItem('quizPoints', 0);
     setPhase('intro');
   };
 
-  if (phase === 'intro') return <Intro topic={topic} setTopic={setTopic} onStart={startQuiz} points={points} level={level} nextLevel={nextLevel} onReset={resetAll} showInfo={showInfo} setShowInfo={setShowInfo} useAI={useAI} setUseAI={setUseAI} loading={loading} error={error} />;
-  if (phase === 'result') return <Result answers={answers} sessionPoints={sessionPoints} points={points} level={level} nextLevel={nextLevel} onRetry={reset} levelUp={levelUp} />;
-
-  const q = pool[idx];
-  const progress = ((idx + 1) / pool.length) * 100;
+  let body;
+  if (phase === 'intro') {
+    body = (
+      <Intro
+        topic={topic} setTopic={setTopic} onStart={startQuiz} points={points} level={level}
+        nextLevel={nextLevel} onReset={resetAll} onInfo={() => setShowInfo(true)}
+        useAI={useAI} setUseAI={setUseAI} loading={loading} error={error}
+      />
+    );
+  } else if (phase === 'result') {
+    body = <Result answers={answers} sessionPoints={sessionPoints} points={points} level={level} nextLevel={nextLevel} onRetry={reset} />;
+  } else {
+    body = (
+      <Question
+        q={pool[idx]} idx={idx} total={pool.length} selected={selected}
+        points={points} level={level} onAnswer={handleAnswer} onNext={next}
+        onInfo={() => setShowInfo(true)}
+      />
+    );
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 900, margin: '0 auto', width: '100%', position: 'relative' }}>
+    <div className="qz">
+      {body}
 
-      {/* Exit Confirmation Dialog */}
+      <AnimatePresence>
+        {showInfo && <Rules onClose={() => setShowInfo(false)} />}
+      </AnimatePresence>
+
       <AnimatePresence>
         {showCelebration && levelUp && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 50 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.5, y: -50 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 200,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              pointerEvents: 'none',
-            }}
+            className="qz-levelup"
+            role="status"
+            initial={{ opacity: 0, y: 30, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5, ease: EASE }}
           >
-            <motion.div
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ repeat: Infinity, duration: 0.6 }}
-              style={{
-                background: `linear-gradient(135deg, ${levelUp.color}, ${levelUp.color}dd)`,
-                borderRadius: 20, padding: '2rem', textAlign: 'center',
-                boxShadow: `0 20px 60px ${levelUp.color}40`,
-                backdropFilter: 'blur(10px)',
-              }}
-            >
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
-                style={{ fontSize: '3.5rem', marginBottom: '0.5rem' }}
-              >
-                🎉
-              </motion.div>
-              <div style={{ color: '#fff', fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-                Level Up! 🚀
-              </div>
-              <div style={{ color: '#fff', fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.3rem' }}>
-                {levelUp.name}
-              </div>
-              <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: '0.9rem' }}>
-                You've earned {points} total points!
-              </div>
-            </motion.div>
+            <span className="qz-k">Level up</span>
+            <strong>{levelUp.name}</strong>
+            <span className="qz-levelup-pts">{points} pts total</span>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Confetti effect */}
       {showCelebration && <Confetti />}
 
-      {/* Info panel overlay */}
-      <AnimatePresence>
-        {showInfo && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            style={{
-              position: 'absolute', inset: 0, zIndex: 10,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-              borderRadius: 16, padding: '1.25rem',
-              display: 'flex', flexDirection: 'column', gap: '0.75rem',
-              overflowY: 'auto', overscrollBehavior: 'contain',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 700, color: 'var(--text-h)', fontSize: '1rem' }}>🧠 Quiz Rules</span>
-              <button onClick={() => setShowInfo(false)} style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--text)', display: 'flex', alignItems: 'center',
-              }}>
-                <X size={18} />
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {[
-                ['📋 Format', '10 random questions per session from MERN or Android topics (or both).'],
-                ['🎯 Answering', 'Select one option. You cannot change your answer once selected.'],
-                ['✅ Correct Answer', 'The correct option is highlighted green after you answer.'],
-                ['❌ Wrong Answer', 'Your wrong pick turns red, and the correct answer is revealed.'],
-                ['🏆 Points', 'Easy = 10 pts · Medium = 20 pts · Hard = 30 pts. Wrong answers earn 0.'],
-                ['📈 Levels', 'Points accumulate across sessions and are saved. Level up as you earn more!'],
-                ['🔄 Reset', 'Use the reset button (↺) on the intro screen to clear all your points.'],
-              ].map(([title, desc]) => (
-                <div key={title} style={{
-                  background: 'var(--bg-secondary)', borderRadius: 8,
-                  padding: '0.6rem 0.75rem', border: '1px solid var(--border)',
-                }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--accent)', marginBottom: 2 }}>{title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text)', lineHeight: 1.5 }}>{desc}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.6rem' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text)', fontWeight: 600, marginBottom: '0.4rem' }}>🎖️ Levels</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                {LEVELS.map(l => (
-                  <div key={l.name} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: l.color, minWidth: 80 }}>
-                      {l.min === 0 ? '0' : `${l.min}+`} pts
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: l.color, fontWeight: 600 }}>{l.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text)' }}>
-          Q {idx + 1} / {pool.length}
-        </span>
-        <span style={{
-          fontFamily: 'var(--mono)', fontSize: '0.78rem',
-          color: level.color, background: `${level.color}20`,
-          border: `1px solid ${level.color}40`,
-          padding: '2px 10px', borderRadius: '20px',
-        }}>
-          {level.name} · {points} pts
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{
-            fontSize: '0.75rem',
-            background: q.topic === 'MERN' ? 'rgba(124,58,237,0.15)' : 'rgba(6,182,212,0.15)',
-            border: `1px solid ${q.topic === 'MERN' ? 'rgba(124,58,237,0.3)' : 'rgba(6,182,212,0.3)'}`,
-            padding: '2px 10px', borderRadius: '20px', fontFamily: 'var(--mono)',
-            color: q.topic === 'MERN' ? 'var(--accent)' : 'var(--accent-2)',
-          }}>
-            {q.topic} · {q.level}
-          </span>
-          <button
-            onClick={() => setShowInfo(v => !v)}
-            title="Quiz rules"
-            style={{
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-              borderRadius: '50%', width: 28, height: 28, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--accent)', transition: 'border-color 0.2s', flexShrink: 0,
-            }}
-            onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--accent)'}
-            onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
-          >
-            <Info size={14} />
-          </button>
-        </div>
-      </div>
-
-      {/* Progress bar */}
-      <div style={{ height: 4, background: 'var(--border)', borderRadius: 4, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${progress}%`, background: 'var(--gradient)', transition: 'width 0.3s' }} />
-      </div>
-
-      {/* Question */}
-      <div style={{
-        background: 'var(--bg-card)', border: '1px solid var(--border)',
-        borderRadius: 16, padding: '1.5rem',
-      }}>
-        <p style={{ color: 'var(--text-h)', fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.6 }}>{q.q}</p>
-      </div>
-
-      {/* Options */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-        {q.options.map((opt, i) => {
-          let bg = 'var(--bg-card)', border = 'var(--border)', color = 'var(--text-h)';
-          if (selected !== null) {
-            if (i === q.ans) { bg = 'rgba(34,197,94,0.15)'; border = '#22c55e'; color = '#22c55e'; }
-            else if (i === selected && i !== q.ans) { bg = 'rgba(239,68,68,0.15)'; border = '#ef4444'; color = '#ef4444'; }
-          } else if (selected === i) {
-            bg = 'var(--accent-glow)'; border = 'var(--accent)';
-          }
-          return (
-            <button key={i} onClick={() => handleAnswer(i)} style={{
-              background: bg, border: `1px solid ${border}`, borderRadius: 10,
-              padding: '0.85rem 1.25rem', cursor: selected !== null ? 'default' : 'pointer',
-              color, fontFamily: 'var(--font)', fontSize: '0.95rem', textAlign: 'left',
-              display: 'flex', alignItems: 'center', gap: '0.75rem',
-              transition: 'all 0.2s',
-            }}>
-              <span style={{
-                width: 26, height: 26, borderRadius: '50%', border: `1px solid ${border}`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '0.75rem', fontFamily: 'var(--mono)', flexShrink: 0, color,
-              }}>
-                {String.fromCharCode(65 + i)}
-              </span>
-              {opt}
-              {selected !== null && i === q.ans && <CheckCircle size={16} style={{ marginLeft: 'auto', color: '#22c55e' }} />}
-              {selected !== null && i === selected && i !== q.ans && <XCircle size={16} style={{ marginLeft: 'auto', color: '#ef4444' }} />}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Points feedback + next */}
-      {selected !== null && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{
-            fontFamily: 'var(--mono)', fontSize: '0.9rem',
-            color: selected === q.ans ? '#22c55e' : '#ef4444',
-          }}>
-            {selected === q.ans ? `+${POINTS[q.level]} pts` : 'No points'}
-          </span>
-          <button onClick={next} style={{
-            background: 'var(--gradient)', color: '#fff', border: 'none',
-            borderRadius: 8, padding: '0.6rem 1.5rem', cursor: 'pointer',
-            fontWeight: 600, fontFamily: 'var(--font)', fontSize: '0.9rem',
-          }}>
-            {idx + 1 >= pool.length ? 'See Results' : 'Next →'}
-          </button>
-        </div>
-      )}
+      <style>{qzStyles}</style>
     </div>
   );
 }
 
+/* ── Intro ─────────────────────────────────────────────────────────── */
+function Intro({ topic, setTopic, onStart, points, level, nextLevel, onReset, onInfo, useAI, setUseAI, loading, error }) {
+  const progress = nextLevel ? Math.min(100, ((points - level.min) / (nextLevel.min - level.min)) * 100) : 100;
+  return (
+    <motion.div className="qz-screen" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
+      <header className="qz-head">
+        <div>
+          <span className="qz-k">01 — Skill quiz</span>
+          <h3 className="qz-title">Test your <em>skills</em></h3>
+          <p className="qz-sub">{TOTAL_Q} questions on MERN and Android. Points carry over between sessions.</p>
+        </div>
+        <button type="button" className="qz-icon" onClick={onInfo} aria-label="Quiz rules" title="Quiz rules">
+          <Info size={16} />
+        </button>
+      </header>
+
+      <section className="qz-level">
+        <div className="qz-level-main">
+          <span className="qz-k">Your level</span>
+          <span className="qz-level-name"><i style={{ background: level.color }} />{level.name}</span>
+        </div>
+        <div className="qz-level-pts">
+          <strong>{points}</strong>
+          <span className="qz-k">{nextLevel ? `${nextLevel.min - points} pts to ${nextLevel.name}` : 'Max level'}</span>
+        </div>
+        <div className="qz-bar" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
+      </section>
+
+      <div className="qz-rows">
+        <div className="qz-row">
+          <span className="qz-k">Topic</span>
+          <div className="qz-seg" role="radiogroup" aria-label="Topic">
+            {TOPICS.map(tp => (
+              <button key={tp} type="button" role="radio" aria-checked={topic === tp} className={topic === tp ? 'is-on' : ''} onClick={() => setTopic(tp)}>
+                {topic === tp && <motion.span layoutId="qz-seg-topic" className="qz-seg-bg" transition={{ duration: 0.4, ease: EASE }} />}
+                {tp}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="qz-row">
+          <span className="qz-k">Questions</span>
+          <div className="qz-seg" role="radiogroup" aria-label="Question source">
+            {[[false, 'Question bank'], [true, 'AI generated']].map(([v, label]) => (
+              <button key={label} type="button" role="radio" aria-checked={useAI === v} className={useAI === v ? 'is-on' : ''} onClick={() => setUseAI(v)}>
+                {useAI === v && <motion.span layoutId="qz-seg-src" className="qz-seg-bg" transition={{ duration: 0.4, ease: EASE }} />}
+                {v && <Sparkles size={13} />}{label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="qz-row qz-scoring">
+          <span className="qz-k">Scoring</span>
+          <dl>
+            {Object.entries(POINTS).map(([d, p]) => (
+              <div key={d} className={`qz-diff is-${d.toLowerCase()}`}>
+                <dt>{d}</dt>
+                <dd>{p}<small>pts</small></dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+
+      {error && <p className="qz-error" role="alert">{error}</p>}
+
+      <div className="qz-actions">
+        <button type="button" className="qz-icon" onClick={onReset} aria-label="Reset all points" title="Reset all points">
+          <RotateCcw size={16} />
+        </button>
+        <button type="button" className="qz-primary" onClick={onStart} disabled={loading}>
+          <span>{loading ? 'Generating questions…' : 'Start quiz'}</span>
+          <ArrowRight size={18} />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ── Question ──────────────────────────────────────────────────────── */
+function Question({ q, idx, total, selected, points, level, onAnswer, onNext, onInfo }) {
+  const answered = selected !== null;
+  const right = answered && selected === q.ans;
+  return (
+    <div className="qz-screen">
+      <header className="qz-qhead">
+        <span className="qz-count"><strong>{pad(idx + 1)}</strong>/{pad(total)}</span>
+        <div className="qz-qmeta">
+          <span className="qz-tag">{q.topic}</span>
+          <span className={`qz-tag is-${q.level.toLowerCase()}`}>{q.level} · {POINTS[q.level]} pts</span>
+          <span className="qz-k qz-score"><i style={{ background: level.color }} />{level.name} · {points} pts</span>
+          <button type="button" className="qz-icon" onClick={onInfo} aria-label="Quiz rules" title="Quiz rules">
+            <Info size={16} />
+          </button>
+        </div>
+      </header>
+      <div className="qz-bar" aria-hidden="true"><span style={{ width: `${((idx + 1) / total) * 100}%` }} /></div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={idx}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.45, ease: EASE }}
+        >
+          <p className="qz-q">{q.q}</p>
+          <ol className="qz-opts">
+            {q.options.map((opt, i) => {
+              const state = !answered ? '' : i === q.ans ? 'is-right' : i === selected ? 'is-wrong' : 'is-dim';
+              return (
+                <li key={i}>
+                  <button type="button" className={`qz-opt ${state}`} onClick={() => onAnswer(i)} disabled={answered} aria-pressed={selected === i}>
+                    <span className="qz-opt-l">{String.fromCharCode(65 + i)}</span>
+                    <span className="qz-opt-t">{opt}</span>
+                    {state === 'is-right' && <Check size={18} className="qz-opt-i" />}
+                    {state === 'is-wrong' && <X size={18} className="qz-opt-i" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="qz-foot">
+        <AnimatePresence>
+          {answered && (
+            <motion.span
+              key="fb"
+              className={`qz-earned ${right ? 'is-right' : 'is-wrong'}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              {right ? `Correct · +${POINTS[q.level]} pts` : 'Not quite · 0 pts'}
+            </motion.span>
+          )}
+        </AnimatePresence>
+        <button type="button" className="qz-primary" onClick={onNext} disabled={!answered}>
+          <span>{idx + 1 >= total ? 'See results' : 'Next question'}</span>
+          <ArrowRight size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Result ────────────────────────────────────────────────────────── */
+function Result({ answers, sessionPoints, points, level, nextLevel, onRetry }) {
+  const correct = answers.filter(a => a.correct).length;
+  const pct = answers.length ? Math.round((correct / answers.length) * 100) : 0;
+  const msg = pct === 100 ? ['Perfect', 'score'] : pct >= 80 ? ['Great', 'work'] : pct >= 50 ? ['Good', 'effort'] : ['Keep', 'practising'];
+  const progress = nextLevel ? Math.min(100, ((points - level.min) / (nextLevel.min - level.min)) * 100) : 100;
+  const badges = [
+    pct === 100 && 'Perfect score',
+    correct >= 8 && 'On fire',
+    sessionPoints >= 60 && 'High earner',
+  ].filter(Boolean);
+
+  return (
+    <motion.div className="qz-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      {pct >= 80 && <Confetti />}
+      <span className="qz-k">Results</span>
+      <div className="qz-result">
+        <motion.span
+          className="qz-pct"
+          initial={{ y: '40%', opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.8, ease: EASE }}
+        >
+          {pct}<small>%</small>
+        </motion.span>
+        <h3 className="qz-title">{msg[0]} <em>{msg[1]}</em></h3>
+      </div>
+
+      <dl className="qz-stats">
+        <div><dt className="qz-k">Correct</dt><dd>{correct}/{answers.length}</dd></div>
+        <div><dt className="qz-k">This session</dt><dd>+{sessionPoints}</dd></div>
+        <div><dt className="qz-k">Total points</dt><dd>{points}</dd></div>
+        <div><dt className="qz-k">Level</dt><dd className="qz-stats-level"><i style={{ background: level.color }} />{level.name}</dd></div>
+      </dl>
+
+      {badges.length > 0 && (
+        <ul className="qz-badges">
+          {badges.map(b => <li key={b} className="qz-tag is-accent">{b}</li>)}
+        </ul>
+      )}
+
+      <div className="qz-next">
+        <span className="qz-k">{nextLevel ? `${nextLevel.min - points} pts to ${nextLevel.name}` : 'Max level reached'}</span>
+        <div className="qz-bar" aria-hidden="true">
+          <motion.span initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ delay: 0.3, duration: 1, ease: EASE }} />
+        </div>
+      </div>
+
+      <div className="qz-actions">
+        <button type="button" className="qz-primary" onClick={onRetry}>
+          <span>Play again</span>
+          <ArrowRight size={18} />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ── Rules panel ───────────────────────────────────────────────────── */
+const RULES = [
+  ['Format', `${TOTAL_Q} random questions per session from MERN, Android or both.`],
+  ['Answering', 'Pick one option. You can’t change it once selected.'],
+  ['Feedback', 'The right answer turns green; a wrong pick turns red.'],
+  ['Points', 'Easy 10 · Medium 20 · Hard 30. Wrong answers earn 0.'],
+  ['Levels', 'Points are saved on this device and add up across sessions.'],
+  ['Reset', 'The ↺ button on the start screen clears your points.'],
+];
+
+function Rules({ onClose }) {
+  return (
+    <motion.div className="qz-rules" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div
+        className="qz-rules-panel"
+        role="dialog"
+        aria-label="Quiz rules"
+        initial={{ y: 30, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 20, opacity: 0 }}
+        transition={{ duration: 0.4, ease: EASE }}
+        onClick={e => e.stopPropagation()}
+      >
+        <header>
+          <h4 className="qz-title qz-title-sm">How it <em>works</em></h4>
+          <button type="button" className="qz-icon" onClick={onClose} aria-label="Close rules"><X size={16} /></button>
+        </header>
+        <ol className="qz-rule-list">
+          {RULES.map(([k, v], i) => (
+            <li key={k}><span className="qz-k">{pad(i + 1)}</span><strong>{k}</strong><span>{v}</span></li>
+          ))}
+        </ol>
+        <span className="qz-k">Levels</span>
+        <ul className="qz-level-list">
+          {LEVELS.map(l => (
+            <li key={l.name}><i style={{ background: l.color }} /><span>{l.name}</span><span className="qz-k">{l.min}+ pts</span></li>
+          ))}
+        </ul>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 function Confetti() {
-  const confetti = Array.from({ length: 50 }).map((_, i) => ({
+  const reduce = useReducedMotion();
+  // Random layout is created once (lazy state) so re-renders don't reshuffle it
+  const [pieces] = useState(() => Array.from({ length: 40 }).map((_, i) => ({
     id: i,
     left: Math.random() * 100,
     delay: Math.random() * 0.3,
-    duration: 2 + Math.random() * 1,
-    color: ['#fbbf24', '#60a5fa', '#34d399', '#f87171', '#a78bfa'][Math.floor(Math.random() * 5)],
-  }));
-
+    duration: 2 + Math.random(),
+    color: ['var(--accent)', 'var(--accent-2)', 'var(--accent-3)', 'var(--text-h)'][Math.floor(Math.random() * 4)],
+    square: Math.random() > 0.5,
+  })));
+  const [fall] = useState(() => window.innerHeight + 20);
+  if (reduce) return null;
   return (
-    <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 199 }}>
-      {confetti.map(c => (
-        <motion.div
+    <div className="qz-confetti" aria-hidden="true">
+      {pieces.map(c => (
+        <motion.span
           key={c.id}
-          initial={{ y: -10, opacity: 1, rotate: 0 }}
-          animate={{ y: window.innerHeight + 10, opacity: 0, rotate: 360 }}
+          initial={{ y: -20, opacity: 1, rotate: 0 }}
+          animate={{ y: fall, opacity: 0, rotate: 360 }}
           transition={{ duration: c.duration, delay: c.delay, ease: 'easeIn' }}
-          style={{
-            position: 'absolute', left: `${c.left}%`, width: 10, height: 10,
-            background: c.color, borderRadius: '50%',
-          }}
+          style={{ left: `${c.left}%`, background: c.color, borderRadius: c.square ? 2 : '50%' }}
         />
       ))}
     </div>
   );
 }
 
-function Intro({ topic, setTopic, onStart, points, level, nextLevel, onReset, showInfo, setShowInfo, useAI, setUseAI, loading, error }) {
-  const topics = ['All', 'MERN', 'Android'];
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 900, margin: '0 auto', width: '100%', position: 'relative' }}>
+const qzStyles = `
+  .qz { position: relative; width: 100%; max-width: 900px; margin: 0 auto; padding: clamp(0.5rem, 2vw, 1.5rem) 0 2rem; }
+  .qz-screen { display: flex; flex-direction: column; gap: clamp(1.25rem, 3vw, 2rem); }
+  .qz-k { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+  .qz-title {
+    font-family: var(--display); font-weight: 600; color: var(--text-h);
+    font-size: clamp(2.2rem, 6vw, 4.2rem); line-height: 0.95; letter-spacing: -0.045em;
+    font-variation-settings: 'wdth' 85; margin-top: 0.6rem;
+  }
+  .qz-title em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: -0.02em; }
+  .qz-title-sm { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0; }
+  .qz-sub { color: var(--text); margin-top: 0.9rem; max-width: 46ch; line-height: 1.6; }
 
-      {/* Info panel overlay */}
-      <AnimatePresence>
-        {showInfo && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            style={{
-              position: 'absolute', inset: 0, zIndex: 10,
-              background: 'var(--bg-card)', border: '1px solid var(--border)',
-              borderRadius: 16, padding: '1.25rem',
-              display: 'flex', flexDirection: 'column', gap: '0.75rem',
-              overflowY: 'auto', overscrollBehavior: 'contain',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 700, color: 'var(--text-h)', fontSize: '1rem' }}>🧠 Quiz Rules</span>
-              <button onClick={() => setShowInfo(false)} style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--text)', display: 'flex', alignItems: 'center',
-              }}>
-                <X size={18} />
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {[
-                ['📋 Format', '10 random questions per session from MERN or Android topics (or both).'],
-                ['🎯 Answering', 'Select one option. You cannot change your answer once selected.'],
-                ['✅ Correct Answer', 'The correct option is highlighted green after you answer.'],
-                ['❌ Wrong Answer', 'Your wrong pick turns red, and the correct answer is revealed.'],
-                ['🏆 Points', 'Easy = 10 pts · Medium = 20 pts · Hard = 30 pts. Wrong answers earn 0.'],
-                ['📈 Levels', 'Points accumulate across sessions and are saved. Level up as you earn more!'],
-                ['🔄 Reset', 'Use the reset button (↺) on the intro screen to clear all your points.'],
-              ].map(([title, desc]) => (
-                <div key={title} style={{
-                  background: 'var(--bg-secondary)', borderRadius: 8,
-                  padding: '0.6rem 0.75rem', border: '1px solid var(--border)',
-                }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--accent)', marginBottom: 2 }}>{title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text)', lineHeight: 1.5 }}>{desc}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.6rem' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text)', fontWeight: 600, marginBottom: '0.4rem' }}>🎖️ Levels</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                {LEVELS.map(l => (
-                  <div key={l.name} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: l.color, minWidth: 80 }}>
-                      {l.min === 0 ? '0' : `${l.min}+`} pts
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: l.color, fontWeight: 600 }}>{l.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+  .qz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .qz-icon {
+    flex: none; width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    background: transparent; color: var(--text-h); border: 1px solid var(--border-strong);
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .qz-icon:hover { background: var(--text-h); color: var(--bg); border-color: transparent; }
 
-      <div style={{ textAlign: 'center', position: 'relative' }}>
-        <button
-          onClick={() => setShowInfo(v => !v)}
-          title="Quiz rules"
-          style={{
-            position: 'absolute', top: 0, right: 0,
-            background: 'var(--bg-card)', border: '1px solid var(--border)',
-            borderRadius: '50%', width: 28, height: 28, cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'var(--accent)', transition: 'border-color 0.2s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--accent)'}
-          onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
-        >
-          <Info size={14} />
-        </button>
-        <div style={{ fontSize: '1.6rem', marginBottom: '0.2rem' }}>🧠</div>
-        <h3 style={{ color: 'var(--text-h)', fontSize: '1.1rem', fontWeight: 700 }}>Test Your Skills</h3>
-        <p style={{ color: 'var(--text)', fontSize: '0.8rem', marginTop: '0.2rem' }}>
-          Answer {10} questions and earn points to level up
-        </p>
-      </div>
+  .qz-bar { height: 2px; background: var(--border-strong); position: relative; overflow: hidden; }
+  .qz-bar span { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 0.6s cubic-bezier(0.16,1,0.3,1); }
 
-      {/* Level card */}
-      <div style={{
-        background: 'var(--bg-card)', border: `1px solid ${level.color}40`,
-        borderRadius: 14, padding: '0.75rem',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
-      }}>
-        <div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text)', marginBottom: '0.25rem' }}>Your Level</div>
-          <div style={{ fontWeight: 700, fontSize: '1.1rem', color: level.color }}>{level.name}</div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text)', marginTop: '0.2rem' }}>
-            {points} pts {nextLevel ? `· ${nextLevel.min - points} to ${nextLevel.name}` : '· Max Level!'}
-          </div>
-        </div>
-        <Trophy size={32} color={level.color} />
-      </div>
+  /* Level */
+  .qz-level {
+    display: grid; grid-template-columns: 1fr auto; gap: 0.75rem 1.5rem; align-items: end;
+    padding: 1.25rem 0 0; border-top: 1px solid var(--border-strong);
+  }
+  .qz-level-main { display: flex; flex-direction: column; gap: 0.4rem; }
+  .qz-level-name, .qz-stats-level {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    font-family: var(--display); font-weight: 600; font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+    letter-spacing: -0.035em; color: var(--text-h); line-height: 1;
+  }
+  .qz-level-name i, .qz-stats-level i, .qz-score i, .qz-level-list i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .qz-level-pts { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
+  .qz-level-pts strong { font-family: var(--display); font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 600; color: var(--text-h); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .qz-level .qz-bar { grid-column: 1 / -1; }
 
-      {/* Points to next level bar */}
-      {nextLevel && (
-        <div>
-          <div style={{ height: 6, background: 'var(--border)', borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{
-              height: '100%',
-              width: `${Math.min(100, ((points - level.min) / (nextLevel.min - level.min)) * 100)}%`,
-              background: level.color, transition: 'width 0.5s',
-            }} />
-          </div>
-        </div>
-      )}
+  /* Settings rows */
+  .qz-rows { border-top: 1px solid var(--border-strong); }
+  .qz-row {
+    display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; align-items: center;
+    padding: 1rem 0; border-bottom: 1px solid var(--border);
+  }
+  .qz-seg {
+    justify-self: start; display: inline-flex; gap: 0.2rem; padding: 0.25rem;
+    border: 1px solid var(--border-strong); border-radius: 999px; flex-wrap: wrap;
+  }
+  .qz-seg button {
+    position: relative; isolation: isolate;
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.5rem 1rem; border-radius: 999px; border: 0; background: none; cursor: pointer;
+    font-family: var(--display); font-size: 0.95rem; font-weight: 500; color: var(--text);
+    transition: color 0.3s;
+  }
+  .qz-seg button:hover { color: var(--text-h); }
+  .qz-seg button.is-on { color: var(--on-accent); }
+  .qz-seg-bg { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); z-index: -1; }
+  .qz-scoring dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qz-diff { padding-inline-start: 1rem; border-inline-start: 1px solid var(--border); }
+  .qz-diff:first-child { padding-inline-start: 0; border-inline-start: 0; }
+  .qz-diff dt { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  .qz-diff dd { font-family: var(--display); font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-weight: 600; color: var(--text-h); letter-spacing: -0.04em; line-height: 1.1; }
+  .qz-diff dd small { font-family: var(--mono); font-size: 0.7rem; color: var(--text-dim); margin-inline-start: 0.3rem; letter-spacing: 0.06em; font-weight: 400; }
+  .is-easy dt, .qz-tag.is-easy { color: #22c55e; }
+  .is-medium dt, .qz-tag.is-medium { color: #f59e0b; }
+  .is-hard dt, .qz-tag.is-hard { color: #ef4444; }
 
-      {/* AI Toggle */}
-      <div style={{
-        background: 'var(--bg-card)', border: '1px solid var(--border)',
-        borderRadius: 12, padding: '1rem',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <Zap size={16} color='var(--accent)' />
-          <div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-h)' }}>AI-Generated Questions</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text)', marginTop: '0.2rem' }}>
-              {useAI ? 'Fresh questions every time' : 'Use static question bank'}
-            </div>
-          </div>
-        </div>
-        <button
-          onClick={() => setUseAI(!useAI)}
-          role="switch"
-          aria-checked={useAI}
-          aria-label="Toggle AI-generated questions"
-          className="quiz-ai-toggle"
-          style={{
-            width: 50, height: 28, minHeight: 28, borderRadius: 14, border: 'none',
-            padding: 0, boxSizing: 'border-box', flexShrink: 0,
-            background: useAI ? 'var(--accent)' : 'var(--border)',
-            cursor: 'pointer', transition: 'all 0.2s',
-            position: 'relative',
-            WebkitTapHighlightColor: 'transparent', outline: 'none',
-            appearance: 'none', WebkitAppearance: 'none',
-          }}
-        >
-          <div style={{
-            width: 24, height: 24, borderRadius: '50%', background: '#fff',
-            boxSizing: 'border-box', position: 'absolute',
-            top: '50%', left: useAI ? 24 : 2,
-            transform: 'translateY(-50%)',
-            transition: 'left 0.2s',
-          }} />
-        </button>
-      </div>
+  .qz-error { color: #ef4444; font-size: 0.9rem; }
+  .qz-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
+  .qz-primary {
+    display: inline-flex; align-items: center; gap: 0.85rem;
+    padding: 1rem 1.6rem 1rem 1.9rem; border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--on-accent);
+    font-family: var(--display); font-weight: 600; font-size: 1.05rem;
+    transition: opacity 0.25s;
+  }
+  .qz-primary svg { transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+  .qz-primary:not(:disabled):hover svg { transform: translateX(4px); }
+  .qz-primary:disabled { opacity: 0.35; cursor: not-allowed; }
 
-      {error && (
-        <div style={{
-          background: 'rgba(239,68,68,0.15)', border: '1px solid #ef4444',
-          borderRadius: 8, padding: '0.75rem', color: '#ef4444', fontSize: '0.85rem',
-        }}>
-          ⚠️ {error}
-        </div>
-      )}
+  /* Question screen */
+  .qz-qhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+  .qz-count { font-family: var(--display); font-size: 1.1rem; color: var(--text-dim); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .qz-count strong { font-size: clamp(2.6rem, 6vw, 4rem); font-weight: 600; color: var(--text-h); letter-spacing: -0.05em; line-height: 0.9; margin-inline-end: 0.15rem; }
+  .qz-qmeta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .qz-tag {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-h);
+  }
+  .qz-tag.is-accent { border-color: var(--accent); color: var(--accent); }
+  .qz-score { display: inline-flex; align-items: center; gap: 0.4rem; margin-inline: 0.5rem; }
+  .qz-q {
+    font-family: var(--display); font-weight: 500; color: var(--text-h);
+    font-size: clamp(1.4rem, 3.2vw, 2.2rem); line-height: 1.2; letter-spacing: -0.025em;
+    margin: 0.5rem 0 1.5rem; max-width: 30ch;
+  }
+  .qz-opts { list-style: none; border-top: 1px solid var(--border-strong); }
+  .qz-opt {
+    position: relative; isolation: isolate; overflow: hidden;
+    width: 100%; display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: 0.75rem;
+    padding: 1.05rem 0.75rem; text-align: start; cursor: pointer;
+    background: none; border: 0; border-bottom: 1px solid var(--border-strong);
+    color: var(--text-h); font: inherit; font-size: 1.02rem; line-height: 1.45;
+    transition: color 0.3s, padding 0.45s cubic-bezier(0.16,1,0.3,1);
+  }
+  .qz-opt::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: var(--accent); transform: scaleY(0); transform-origin: bottom;
+    transition: transform 0.45s cubic-bezier(0.16,1,0.3,1);
+  }
+  .qz-opt:not(:disabled):hover { color: var(--on-accent); padding-inline-start: 1.25rem; }
+  .qz-opt:not(:disabled):hover::before { transform: scaleY(1); }
+  .qz-opt:not(:disabled):hover .qz-opt-l { color: var(--on-accent); border-color: var(--on-accent); }
+  .qz-opt:disabled { cursor: default; }
+  .qz-opt-l {
+    width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+    font-family: var(--mono); font-size: 0.75rem; color: var(--text-dim);
+    border: 1px solid var(--border-strong); transition: color 0.3s, border-color 0.3s, background 0.3s;
+  }
+  .qz-opt.is-right { color: #16a34a; }
+  .qz-opt.is-right::before { background: rgba(34,197,94,0.12); transform: scaleY(1); }
+  .qz-opt.is-right .qz-opt-l { background: #22c55e; border-color: #22c55e; color: #fff; }
+  .qz-opt.is-wrong { color: #ef4444; }
+  .qz-opt.is-wrong::before { background: rgba(239,68,68,0.1); transform: scaleY(1); }
+  .qz-opt.is-wrong .qz-opt-l { background: #ef4444; border-color: #ef4444; color: #fff; }
+  .qz-opt.is-dim { color: var(--text-dim); }
+  [data-theme="dark"] .qz-opt.is-right { color: #4ade80; }
+  .qz-foot { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; flex-wrap: wrap; min-height: 3.5rem; }
+  .qz-earned { margin-inline-end: auto; font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.04em; }
+  .qz-earned.is-right { color: #22c55e; }
+  .qz-earned.is-wrong { color: #ef4444; }
 
-      {/* Topic filter */}
-      <div>
-        <div style={{ fontSize: '0.8rem', color: 'var(--text)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <Filter size={13} /> Topic
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {topics.map(t => (
-            <button key={t} onClick={() => setTopic(t)} style={{
-              background: topic === t ? 'var(--accent-glow)' : 'var(--bg-card)',
-              border: `1px solid ${topic === t ? 'var(--accent)' : 'var(--border)'}`,
-              color: topic === t ? 'var(--accent)' : 'var(--text)',
-              borderRadius: 8, padding: '0.4rem 1rem', cursor: 'pointer',
-              fontFamily: 'var(--font)', fontSize: '0.85rem', transition: 'all 0.2s',
-            }}>{t}</button>
-          ))}
-        </div>
-      </div>
+  /* Result */
+  .qz-result { display: flex; align-items: flex-end; gap: clamp(1rem, 4vw, 2.5rem); flex-wrap: wrap; overflow: hidden; }
+  .qz-pct {
+    font-family: var(--display); font-weight: 700; color: var(--text-h);
+    font-size: clamp(6rem, 20vw, 12rem); line-height: 0.8; letter-spacing: -0.07em;
+    font-variant-numeric: tabular-nums; display: inline-block;
+  }
+  .qz-pct small { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); font-size: 0.45em; letter-spacing: 0; margin-inline-start: 0.05em; }
+  .qz-result .qz-title { padding-bottom: 0.4rem; }
+  .qz-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); }
+  .qz-stats > div { padding: 1rem 0 1rem 1rem; border-inline-start: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.5rem; }
+  .qz-stats > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+  .qz-stats dd { font-family: var(--display); font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 600; color: var(--text-h); letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .qz-stats .qz-stats-level { font-size: clamp(1.1rem, 2.4vw, 1.5rem); }
+  .qz-badges { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .qz-next { display: flex; flex-direction: column; gap: 0.6rem; }
 
-      {/* Points guide */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 90px), 1fr))', gap: '0.5rem' }}>
-        {[['Easy', '10 pts', '#22c55e'], ['Medium', '20 pts', '#f59e0b'], ['Hard', '30 pts', '#ef4444']].map(([d, p, c]) => (
-          <div key={d} style={{
-            background: 'var(--bg-card)', border: `1px solid ${c}30`,
-            borderRadius: 8, padding: '0.6rem', textAlign: 'center',
-          }}>
-            <div style={{ fontSize: '0.75rem', color: c, fontWeight: 600 }}>{d}</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text)' }}>{p}</div>
-          </div>
-        ))}
-      </div>
+  /* Rules */
+  .qz-rules {
+    position: fixed; inset: 0; z-index: 30;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: grid; place-items: center; padding: 1rem;
+  }
+  .qz-rules-panel {
+    width: min(560px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto;
+    background: var(--bg-secondary); border: 1px solid var(--border-strong); border-radius: 24px;
+    padding: clamp(1.25rem, 3vw, 2rem); display: flex; flex-direction: column; gap: 1rem;
+  }
+  .qz-rules-panel header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .qz-rule-list, .qz-level-list { list-style: none; border-top: 1px solid var(--border-strong); }
+  .qz-rule-list li { display: grid; grid-template-columns: 2rem 6.5rem 1fr; gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+  .qz-rule-list strong { color: var(--text-h); font-weight: 600; }
+  .qz-rule-list .qz-k { color: var(--accent); padding-top: 0.15rem; }
+  .qz-level-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); color: var(--text-h); }
+  .qz-level-list li .qz-k { margin-inline-start: auto; }
 
-      <div style={{ display: 'flex', gap: '0.75rem' }}>
-        <button onClick={onStart} disabled={loading} style={{
-          flex: 1, background: 'var(--gradient)', color: '#fff', border: 'none',
-          borderRadius: 10, padding: '0.85rem', cursor: loading ? 'not-allowed' : 'pointer',
-          fontWeight: 700, fontFamily: 'var(--font)', fontSize: '1rem',
-          opacity: loading ? 0.6 : 1,
-        }}>
-          {loading ? '⏳ Generating...' : 'Start Quiz 🚀'}
-        </button>
-        <button onClick={onReset} title="Reset all points" style={{
-          background: 'var(--bg-card)', border: '1px solid var(--border)',
-          borderRadius: 10, padding: '0.85rem 1rem', cursor: 'pointer',
-          color: 'var(--text)', display: 'flex', alignItems: 'center',
-        }}>
-          <RotateCcw size={16} />
-        </button>
-      </div>
+  /* Level-up toast */
+  .qz-levelup {
+    position: fixed; left: 50%; top: 18%; translate: -50% 0; z-index: 40;
+    display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+    padding: 1.4rem 2.2rem; border-radius: 24px;
+    background: var(--accent); color: var(--on-accent); text-align: center;
+    box-shadow: 0 30px 80px -20px var(--accent-glow);
+  }
+  .qz-levelup .qz-k { color: inherit; opacity: 0.75; }
+  .qz-levelup strong { font-family: var(--display); font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -0.04em; line-height: 1; }
+  .qz-levelup-pts { font-family: var(--mono); font-size: 0.8rem; }
+  .qz-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 39; overflow: hidden; }
+  .qz-confetti span { position: absolute; top: 0; width: 9px; height: 9px; }
 
-      <style>{`
-        .quiz-ai-toggle:focus { outline: none; }
-        .quiz-ai-toggle:focus-visible {
-          outline: 2px solid var(--accent);
-          outline-offset: 2px;
-        }
-      `}</style>
-    </div>
-  );
-}
-
-function Result({ answers, sessionPoints, points, level, nextLevel, onRetry, levelUp }) {
-  const correct = answers.filter(a => a.correct).length;
-  const pct = Math.round((correct / answers.length) * 100);
-  
-  const getResultMessage = () => {
-    if (pct === 100) return { emoji: '🏆', msg: 'Perfect Score!', color: '#fbbf24' };
-    if (pct >= 90) return { emoji: '⭐', msg: 'Excellent!', color: '#34d399' };
-    if (pct >= 80) return { emoji: '👏', msg: 'Great Job!', color: '#60a5fa' };
-    if (pct >= 70) return { emoji: '👍', msg: 'Good Work!', color: '#a78bfa' };
-    if (pct >= 50) return { emoji: '💪', msg: 'Keep Practicing!', color: '#f59e0b' };
-    return { emoji: '🎯', msg: 'Try Again!', color: '#f87171' };
-  };
-
-  const result = getResultMessage();
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 900, margin: '0 auto', width: '100%', textAlign: 'center' }}>
-      {/* Celebration animation for perfect/excellent scores */}
-      {pct >= 80 && <Confetti />}
-
-      <motion.div
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 100, damping: 15 }}
-        style={{ fontSize: '4rem' }}
-      >
-        {result.emoji}
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
-        <h3 style={{ color: result.color, fontSize: '1.5rem', fontWeight: 700 }}>
-          {result.msg}
-        </h3>
-        <p style={{ color: 'var(--text)', marginTop: '0.3rem', fontSize: '1rem' }}>
-          {correct}/{answers.length} correct · {pct}%
-        </p>
-      </motion.div>
-
-      {/* Achievement badges */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        style={{
-          display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap',
-        }}
-      >
-        {pct === 100 && (
-          <div style={{
-            background: 'rgba(251,191,36,0.15)', border: '1px solid #fbbf24',
-            borderRadius: 8, padding: '0.5rem 1rem', fontSize: '0.85rem',
-            color: '#fbbf24', fontWeight: 600,
-          }}>
-            ⭐ Perfect Score
-          </div>
-        )}
-        {correct >= 8 && (
-          <div style={{
-            background: 'rgba(52,211,153,0.15)', border: '1px solid #34d399',
-            borderRadius: 8, padding: '0.5rem 1rem', fontSize: '0.85rem',
-            color: '#34d399', fontWeight: 600,
-          }}>
-            🔥 On Fire
-          </div>
-        )}
-        {sessionPoints >= 60 && (
-          <div style={{
-            background: 'rgba(96,165,250,0.15)', border: '1px solid #60a5fa',
-            borderRadius: 8, padding: '0.5rem 1rem', fontSize: '0.85rem',
-            color: '#60a5fa', fontWeight: 600,
-          }}>
-            💎 High Earner
-          </div>
-        )}
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        style={{
-          background: 'var(--bg-card)', border: `1px solid ${level.color}40`,
-          borderRadius: 14, padding: '1.25rem',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}
-      >
-        <div style={{ textAlign: 'left' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text)' }}>Session earned</div>
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.5, type: 'spring' }}
-            style={{ fontFamily: 'var(--mono)', fontSize: '1.4rem', fontWeight: 700, color: '#22c55e' }}
-          >
-            +{sessionPoints} pts
-          </motion.div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text)' }}>Current Level</div>
-          <motion.div
-            animate={{ scale: [1, 1.1, 1] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-            style={{ fontWeight: 700, color: level.color, fontSize: '1.1rem' }}
-          >
-            {level.name}
-          </motion.div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem', color: 'var(--text)' }}>
-            {points} pts total
-          </div>
-        </div>
-      </motion.div>
-
-      {nextLevel && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
-          <div style={{ fontSize: '0.75rem', color: 'var(--text)', marginBottom: '0.4rem' }}>
-            {nextLevel.min - points} pts to {nextLevel.name}
-          </div>
-          <div style={{ height: 6, background: 'var(--border)', borderRadius: 4, overflow: 'hidden' }}>
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{
-                width: `${Math.min(100, ((points - level.min) / (nextLevel.min - level.min)) * 100)}%`,
-              }}
-              transition={{ delay: 0.6, duration: 1 }}
-              style={{
-                height: '100%',
-                background: level.color,
-              }}
-            />
-          </div>
-        </motion.div>
-      )}
-
-      <motion.button
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7 }}
-        onClick={onRetry}
-        style={{
-          background: 'var(--gradient)', color: '#fff', border: 'none',
-          borderRadius: 10, padding: '0.85rem', cursor: 'pointer',
-          fontWeight: 700, fontFamily: 'var(--font)', fontSize: '1rem',
-        }}
-      >
-        Play Again
-      </motion.button>
-    </div>
-  );
-}
+  @media (max-width: 640px) {
+    .qz-row { grid-template-columns: 1fr; gap: 0.6rem; }
+    .qz-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qz-stats > div:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; border-top: 1px solid var(--border); }
+    .qz-stats > div:nth-child(4) { border-top: 1px solid var(--border); }
+    .qz-score { display: none; }
+    .qz-rule-list li { grid-template-columns: 2rem 1fr; }
+    .qz-rule-list li > span:last-child { grid-column: 2; }
+    .qz-actions .qz-primary, .qz-foot .qz-primary { flex: 1; justify-content: space-between; }
+  }
+`;

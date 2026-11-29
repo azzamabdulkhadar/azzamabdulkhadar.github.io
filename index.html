@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/azzamIcon.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/azzamIcon-48.png" />
+    <link rel="apple-touch-icon" href="/azzamIcon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary SEO -->
@@ -32,12 +33,28 @@
     <meta name="twitter:image" content="https://azzamabdulkhadar.github.io/og-image.png" />
 
     <!-- Theme color for mobile browser chrome -->
-    <meta name="theme-color" content="#0a0a0f" />
+    <meta name="theme-color" content="#08080b" />
 
-    <!-- Logo font -->
+    <!-- Type system: Bricolage Grotesque (display, variable wght/wdth/opsz),
+         Instrument Serif (italic accents), Geist (body), JetBrains Mono (labels).
+         Noto families cover Hindi, Kannada and Urdu; Google serves them with
+         unicode-range, so they only download when those scripts are on screen. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap" rel="stylesheet" />
+
+    <!-- Apply the saved theme before first paint so there is no flash -->
+    <script>
+      (function () {
+        try {
+          var s = localStorage.getItem('portfolio-theme');
+          var t = s === 'dark' || s === 'light' ? s
+            : s ? (/light/.test(s) ? 'light' : 'dark')
+            : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+      })();
+    </script>
 
     <!-- Structured data for search engines -->
     <script type="application/ld+json">
