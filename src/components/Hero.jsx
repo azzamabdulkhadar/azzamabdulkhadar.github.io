@@ -1,343 +1,496 @@
-import { motion } from 'framer-motion';
-import { Mail, Download, ArrowDown } from 'lucide-react';
-import { GitHubIcon, LinkedInIcon } from './icons/BrandIcons';
-import heroImg from '../assets/profile.png';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform, useVelocity, useSpring, useReducedMotion } from 'framer-motion';
+import { ArrowDownRight, ArrowUpRight, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from '../ThemeContext';
+import ProximityText from './fx/ProximityText';
+import SplitText from './fx/SplitText';
+import ScrambleText from './fx/ScrambleText';
+import Magnetic from './fx/Magnetic';
+import RollText from './fx/RollText';
+import { EASE_OUT, scrollToId } from '../lib/motion';
+
+const HeroScene = lazy(() => import('./hero/HeroScene'));
+
+const STACK = ['MongoDB', 'Express', 'React', 'Node.js', 'Flutter', 'Dart', 'MySQL', 'REST APIs', 'Next.js', 'PostgreSQL', 'Redis', 'Tailwind'];
+
+function canRender3D() {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (window.innerWidth < 768) return false;
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+function useLocalTime() {
+  const fmt = () => new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Kolkata',
+  }).format(new Date());
+  const [time, setTime] = useState(fmt);
+  useEffect(() => {
+    const id = setInterval(() => setTime(fmt()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+/* Vertical "slot machine" word swap */
+function RotatingWords({ words, index }) {
+  const reduce = useReducedMotion();
+  const i = words.length ? index % words.length : 0;
+  return (
+    <span className="hero-rotator" data-rotating-word={words[i]}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={i}
+          className="hero-rotator-word"
+          initial={reduce ? { opacity: 0 } : { y: '100%', opacity: 0, rotateX: -70 }}
+          animate={{ y: '0%', opacity: 1, rotateX: 0 }}
+          exit={reduce ? { opacity: 0 } : { y: '-100%', opacity: 0, rotateX: 70 }}
+          transition={{ duration: 0.7, ease: EASE_OUT }}
+        >
+          {words[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/* Endless stack ticker that skews with scroll velocity */
+function StackMarquee() {
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const smooth = useSpring(velocity, { damping: 50, stiffness: 300 });
+  const skew = useTransform(smooth, [-2000, 0, 2000], [8, 0, -8], { clamp: true });
+  const row = [...STACK, ...STACK];
+  return (
+    <motion.div className="hero-marquee" style={{ skewX: skew }} aria-hidden="true">
+      <div className="hero-marquee-track">
+        {row.map((s, i) => (
+          <span key={i} className="hero-marquee-item">
+            <span className={i % 2 ? 't-outline' : ''}>{s}</span>
+            <span className="hero-marquee-star">✦</span>
+          </span>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
 
 export default function Hero() {
   const { t } = useTranslation();
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const { theme } = useTheme();
+  const sectionRef = useRef(null);
+  const [use3D] = useState(canRender3D);
+  const time = useLocalTime();
+  const rotating = t('hero.rotating', { returnObjects: true });
+  const words = Array.isArray(rotating) ? rotating : [];
+
+  // One clock drives both the rotating line and the particle shape, so the
+  // figure always matches the words (web app -> browser, mobile -> phone...)
+  const [wordIndex, setWordIndex] = useState(0);
+  useEffect(() => {
+    if (!words.length) return;
+    const id = setInterval(() => setWordIndex(n => (n + 1) % words.length), 3600);
+    return () => clearInterval(id);
+  }, [words.length]);
+
+  // Parallax: the headline drifts up and fades as the hero scrolls out
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
+  const nameY = useTransform(scrollYProgress, [0, 1], ['0%', '-35%']);
+  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+
+  const fadeUp = (delay) => ({
+    initial: { opacity: 0, y: 24 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.9, ease: EASE_OUT, delay },
+  });
 
   return (
-    <section className="hero-section" style={{
-      display: 'flex', alignItems: 'center',
-      justifyContent: 'center',
-      position: 'relative', overflow: 'hidden',
-      background: 'var(--bg-secondary)',
-    }}>
-      {/* Background glow blobs */}
-      <div style={{
-        position: 'absolute', top: '20%', left: '10%',
-        width: '400px', height: '400px', borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%)',
-        filter: 'blur(40px)', pointerEvents: 'none',
-      }} />
-      <div style={{
-        position: 'absolute', bottom: '20%', right: '10%',
-        width: '350px', height: '350px', borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(6,182,212,0.12) 0%, transparent 70%)',
-        filter: 'blur(40px)', pointerEvents: 'none',
-      }} />
+    <section ref={sectionRef} className="hero" id="top">
+      {/* Background */}
+      <div className="hero-bg">
+        {use3D ? (
+          <Suspense fallback={<div className="hero-orbs" />}>
+            <HeroScene theme={theme} hostRef={sectionRef} shape={wordIndex} />
+          </Suspense>
+        ) : (
+          <div className="hero-orbs">
+            <span /><span /><span />
+          </div>
+        )}
+      </div>
+      <div className="hero-vignette" aria-hidden="true" />
 
-      <div className="hero-inner" style={{
-        maxWidth: 'var(--container)', width: '100%', margin: '0 auto',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: 'var(--space-xl)', flexWrap: 'wrap',
-      }}>
-        {/* Text side */}
-        <motion.div
-          className="hero-text"
-          initial={{ opacity: 0, x: -50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8 }}
-          style={{ flex: '1 1 26rem', minWidth: 0 }}
-        >
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            style={{ fontFamily: 'var(--mono)', color: 'var(--accent-2)', fontSize: 'var(--text-base)', marginBottom: '1rem' }}
-          >
-            👋 {t('hero.greeting')}
-          </motion.p>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.7 }}
-            style={{ fontSize: 'clamp(2.2rem, 5.5vw, 3.6rem)', fontWeight: 800, lineHeight: 1.12, marginBottom: 'var(--space-sm)' }}
-          >
-            Azzam Abdul{' '}
-            <span style={{ background: 'var(--gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              Khadar
-            </span>
-          </motion.h1>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="hero-status"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-              background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.3)',
-              borderRadius: '100px', padding: 'var(--space-xs) 1rem', marginBottom: '1.5rem',
-            }}
-          >
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', display: 'inline-block', animation: 'pulse 2s infinite' }} />
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 'var(--text-sm)', color: 'var(--text-h)' }}>
-              {t('hero.subtitle')}
-            </span>
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
-            className="hero-description"
-            style={{ fontSize: 'var(--text-base)', color: 'var(--text)', lineHeight: 1.7, marginBottom: '1rem', maxWidth: '33rem' }}
-          >
-            {t('hero.description')}
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.65 }}
-            className="hero-tech"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-xs)', marginBottom: 'var(--space-sm)' }}
-          >
-            {['MongoDB', 'Express', 'React', 'Node.js', 'Flutter', 'MySQL'].map(tech => (
-              <span key={tech} style={{
-                background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.25)',
-                color: 'var(--accent)', borderRadius: 'var(--radius-sm)', padding: '0.2rem 0.6rem',
-                fontSize: 'var(--text-xs)', fontFamily: 'var(--mono)', fontWeight: 500,
-              }}>{tech}</span>
-            ))}
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7 }}
-            style={{ fontSize: 'var(--text-sm)', color: 'var(--accent-2)', fontFamily: 'var(--mono)', marginBottom: '1.5rem' }}
-          >
-            {t('hero.performanceNote')}
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.75 }}
-            className="hero-actions"
-            style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap', marginBottom: 'var(--space-lg)' }}
-          >
-            <button onClick={() => scrollTo('projects')} style={{
-              background: 'var(--gradient)', color: '#fff', border: 'none',
-              padding: '0.65rem 1.4rem', borderRadius: 'var(--radius-sm)', cursor: 'pointer',
-              fontWeight: 600, fontSize: 'var(--text-sm)', fontFamily: 'var(--font)',
-              transition: 'opacity 0.2s, transform 0.2s',
-            }}
-              onMouseEnter={e => { e.target.style.opacity = '0.85'; e.target.style.transform = 'translateY(-2px)'; }}
-              onMouseLeave={e => { e.target.style.opacity = '1'; e.target.style.transform = 'translateY(0)'; }}
-            >
-              {t('hero.viewProjects')}
-            </button>
-            <a href="/azzamResume/Azzam_Resume.pdf" download="Azzam_Resume.pdf" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)',
-              background: 'transparent', color: 'var(--text-h)',
-              border: '1px solid var(--border)', padding: '0.65rem 1.4rem',
-              borderRadius: 'var(--radius-sm)', fontWeight: 500, textDecoration: 'none',
-              fontSize: 'var(--text-sm)', fontFamily: 'var(--font)', transition: 'border-color 0.2s, transform 0.2s',
-            }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-            >
-              <Download size={15} /> {t('hero.downloadResume')}
-            </a>
-            <button onClick={() => scrollTo('contact')} style={{
-              background: 'transparent', color: 'var(--text-h)',
-              border: '1px solid var(--border)', padding: '0.65rem 1.4rem',
-              borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontWeight: 500,
-              fontSize: 'var(--text-sm)', fontFamily: 'var(--font)', transition: 'border-color 0.2s, transform 0.2s',
-            }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-            >
-              {t('hero.contactMe')}
-            </button>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.9 }}
-            className="hero-socials"
-            style={{ display: 'flex', gap: '1rem' }}
-          >
-            {[
-              { icon: <GitHubIcon size={20} />, href: 'https://github.com/azzamabdulkhadar', label: 'GitHub' },
-              { icon: <LinkedInIcon size={20} />, href: 'https://linkedin.com/in/azzamabdulkhadar', label: 'LinkedIn' },
-              { icon: <Mail size={20} />, href: 'mailto:azzamcse@gmail.com', label: 'Email' },
-            ].map(({ icon, href, label }, i) => (
-              <a key={i} href={href} target="_blank" rel="noreferrer" aria-label={label} style={{
-                width: 42, height: 42, borderRadius: 'var(--radius-sm)',
-                background: 'var(--bg-card)', border: '1px solid var(--border)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--text)', transition: 'all 0.2s',
-              }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)'; e.currentTarget.style.transform = 'translateY(-3px)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-              >
-                {icon}
-              </a>
-            ))}
-          </motion.div>
-        </motion.div>
-
-        {/* Image side */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.4, duration: 0.8 }}
-          className="hero-image"
-          style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center' }}
-        >
-          <div style={{ position: 'relative' }}>
-            <div style={{
-              /* Lower bound keeps it visible on phones, upper bound is in rem
-                 so it grows with the root font-size scaling on large displays */
-              width: 'clamp(11rem, 46vw, 20rem)', height: 'clamp(11rem, 46vw, 20rem)',
-              borderRadius: '50%',
-              background: 'var(--gradient)', padding: '3px',
-              boxShadow: '0 0 60px var(--accent-glow)',
-            }}>
-              <div style={{
-                width: '100%', height: '100%', borderRadius: '50%',
-                background: 'var(--bg-card)', overflow: 'hidden',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <img src={heroImg} alt="Azzam Abdul Khadar, full stack developer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              </div>
-            </div>
-            {/* Floating badge */}
-            <motion.div
-              animate={{ y: [0, -8, 0] }}
-              transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-              className="hero-badge"
-              style={{
-                position: 'absolute',
-                bottom: 'clamp(6px, 1.5vw, 12px)',
-                right: 'clamp(-14px, -2vw, 0px)',
-                background: 'var(--bg-card)', border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                /* One clamped font-size drives the whole badge. Padding, gap and
-                   the child text are all in em, so the badge scales as a single
-                   unit with the viewport instead of each value drifting apart
-                   from the avatar, which scales via clamp(11rem, 46vw, 20rem). */
-                fontSize: 'clamp(10px, 2.1vw, 1rem)',
-                padding: '0.5em 0.85em',
-                display: 'flex', alignItems: 'center', gap: '0.5em',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span style={{ fontSize: '1.3em', lineHeight: 1 }}>⚡</span>
-              <div>
-                <div className="hero-badge-label" style={{ fontSize: '0.78em', color: 'var(--text)', lineHeight: 1.1 }}>{t('hero.experienceLabel')}</div>
-                <div style={{ fontSize: '0.95em', fontWeight: 700, color: 'var(--text-h)', lineHeight: 1.2 }}>{t('hero.experienceBadge')}</div>
-              </div>
-            </motion.div>
+      <div className="hero-inner">
+        {/* Meta row */}
+        <motion.div className="hero-meta" {...fadeUp(0.1)}>
+          <div className="hero-meta-item">
+            <span className="hero-dot" />
+            <ScrambleText text={t('hero.available')} />
+          </div>
+          <div className="hero-meta-item hero-meta-hide-sm">
+            <span className="hero-meta-k">{t('hero.basedIn')}</span>
+            <span>Hyderabad, IN</span>
+          </div>
+          <div className="hero-meta-item hero-meta-hide-md">
+            <span className="hero-meta-k">{t('hero.localTime')}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{time} IST</span>
+          </div>
+          <div className="hero-meta-item hero-meta-right">
+            <span className="hero-meta-k">Portfolio</span>
+            <span>©{new Date().getFullYear()}</span>
           </div>
         </motion.div>
+
+        {/* Name */}
+        {/* The name is Latin in every language: keep the English layout (LTR,
+            left side) so it never overlaps the 3D figure on RTL pages. */}
+        <motion.h1 className="hero-name" dir="ltr" style={{ y: nameY, opacity: fade }}>
+          <span className="hero-name-line">
+            <ProximityText text="Azzam" delay={0.25} />
+            <motion.sup className="hero-name-sup" dir="auto" {...fadeUp(1.1)}>
+              <ScrambleText text={`(${t('hero.roleTag1')}`} delay={1100} />
+              <ScrambleText text={`& ${t('hero.roleTag2')})`} delay={1350} />
+            </motion.sup>
+          </span>
+          <span className="hero-name-line hero-name-line-2">
+            <SplitText text="*Abdul*" trigger="mount" delay={0.55} by="chars" className="hero-name-serif" />
+            {' '}
+            <ProximityText text="Khadar" delay={0.7} />
+          </span>
+        </motion.h1>
+
+        {/* Bottom row */}
+        <div className="hero-bottom">
+          <motion.div className="hero-role" {...fadeUp(1.0)}>
+            <span className="t-mono hero-role-k">{t('hero.iBuild')}</span>
+            <RotatingWords words={words} index={wordIndex} />
+          </motion.div>
+
+          <motion.div className="hero-copy" {...fadeUp(1.15)}>
+            <p className="hero-desc">{t('hero.description')}</p>
+            <p className="hero-note t-mono">{t('hero.performanceNote')}</p>
+          </motion.div>
+
+          <motion.div className="hero-cta" {...fadeUp(1.3)}>
+            <Magnetic strength={0.4}>
+              <button className="hero-cta-orb" onClick={() => scrollToId('projects')} data-cursor="Work">
+                <span className="hero-cta-orb-fill" />
+                <span className="hero-cta-orb-text">{t('hero.viewProjects')}</span>
+                <ArrowDownRight size={20} className="hero-cta-orb-icon" />
+              </button>
+            </Magnetic>
+            <div className="hero-cta-links">
+              <a className="hero-link roll-host" href="/azzamResume/Azzam_Resume.pdf" download="Azzam_Resume.pdf">
+                <RollText>{t('hero.downloadResume')}</RollText>
+                <Download size={15} />
+              </a>
+              <button className="hero-link roll-host" onClick={() => scrollToId('contact')}>
+                <RollText>{t('hero.contactMe')}</RollText>
+                <ArrowUpRight size={15} />
+              </button>
+              <div className="hero-socials">
+                <a href="https://github.com/azzamabdulkhadar" target="_blank" rel="noreferrer">GitHub</a>
+                <span>/</span>
+                <a href="https://linkedin.com/in/azzamabdulkhadar" target="_blank" rel="noreferrer">LinkedIn</a>
+                <span>/</span>
+                <a href="mailto:azzamcse@gmail.com">Email</a>
+              </div>
+            </div>
+          </motion.div>
+        </div>
       </div>
 
-      {/* Scroll indicator */}
-      <motion.div
-        animate={{ y: [0, 8, 0] }}
-        transition={{ repeat: Infinity, duration: 2 }}
-        onClick={() => scrollTo('about')}
-        style={{
-          position: 'absolute', bottom: 'var(--space-lg)', left: '50%', transform: 'translateX(-50%)',
-          cursor: 'pointer', color: 'var(--text)', opacity: 0.5,
-        }}
-      >
-        <ArrowDown size={22} />
-      </motion.div>
+      <StackMarquee />
 
-      <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.4; }
-        }
+      <button className="hero-scroll" onClick={() => scrollToId('about')} aria-label={t('hero.scroll')}>
+        <span className="t-mono">{t('hero.scroll')}</span>
+        <span className="hero-scroll-line"><span /></span>
+      </button>
 
-        /* The hero is sized by its padding rather than a forced 100vh.
-           Centring short content inside a full-viewport box was what created
-           the large dead gap under the buttons.
-
-           The top value is its own clamp rather than --space-2xl: that token is
-           tuned for the larger gaps between sections, and reusing it here left
-           roughly 66px of dead space under the navbar. The fixed navbar is
-           about 82px tall (12px outer + 10px inner padding around a 38px logo),
-           so ~112px leaves a deliberate ~30px breathing gap below it. */
-        .hero-section {
-          padding: clamp(7rem, 7.5vw, 8.5rem) var(--gutter) var(--space-2xl);
-        }
-
-        /* Stack and centre the hero on tablets and phones */
-        @media (max-width: 860px) {
-          .hero-inner {
-            flex-direction: column;
-            text-align: center;
-          }
-          .hero-text {
-            flex: 1 1 auto !important;
-            order: 2;
-          }
-          .hero-image {
-            order: 1;
-          }
-          .hero-description {
-            margin-left: auto;
-            margin-right: auto;
-          }
-          .hero-actions,
-          .hero-socials,
-          .hero-tech,
-          .hero-status {
-            justify-content: center;
-          }
-        }
-
-        /* On the narrowest screens the secondary "Experience" label scales down
-           to around 8px, which isn't legible. Drop it and keep the stack name,
-           which carries the actual meaning. */
-        @media (max-width: 380px) {
-          .hero-badge-label {
-            display: none;
-          }
-        }
-
-        /* Full-width stacked buttons on small phones */
-        @media (max-width: 420px) {
-          .hero-actions {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .hero-actions > button,
-          .hero-actions > a {
-            width: 100%;
-            justify-content: center;
-          }
-        }
-
-        /* Large displays: widen the gap between the two columns so the extra
-           container width is shared instead of stretching the text column. */
-        @media (min-width: 1500px) {
-          .hero-inner {
-            gap: calc(var(--space-xl) * 1.6);
-          }
-        }
-
-        /* Social icon buttons are px-sized boxes, so scale them in step with
-           the root font-size bump applied on large displays. */
-        @media (min-width: 1800px) {
-          .hero-socials a {
-            width: 3rem !important;
-            height: 3rem !important;
-          }
-        }
-      `}</style>
+      <style>{heroStyles}</style>
     </section>
   );
 }
+
+const heroStyles = `
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    isolation: isolate;
+    padding: clamp(6.5rem, 12vh, 8rem) 0 0;
+  }
+
+  .hero-bg { position: absolute; inset: 0; z-index: -2; }
+  .hero-vignette {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    /* Left fade keeps the copy readable over the particles */
+    background:
+      linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 75%, transparent) 38%, transparent 66%),
+      radial-gradient(120% 80% at 70% 40%, transparent 40%, var(--bg) 100%),
+      linear-gradient(to bottom, transparent 60%, var(--bg) 100%);
+  }
+
+  /* Static fallback for phones / reduced motion / no WebGL */
+  .hero-orbs { position: absolute; inset: 0; overflow: hidden; }
+  .hero-orbs span {
+    position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.55;
+    animation: orb-float 16s var(--ease-in-out) infinite alternate;
+  }
+  .hero-orbs span:nth-child(1) { width: 60vmax; height: 60vmax; left: 30%; top: -20%; background: var(--accent); opacity: 0.22; }
+  .hero-orbs span:nth-child(2) { width: 45vmax; height: 45vmax; left: -15%; top: 30%; background: var(--accent-2); opacity: 0.25; animation-delay: -5s; }
+  .hero-orbs span:nth-child(3) { width: 30vmax; height: 30vmax; right: -10%; bottom: -10%; background: var(--accent-3); opacity: 0.18; animation-delay: -9s; }
+  @keyframes orb-float {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(6%, 8%, 0) scale(1.15); }
+  }
+
+  .hero-inner {
+    width: 100%;
+    max-width: calc(var(--container) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.5rem, 4vh, 3rem);
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  /* Meta row */
+  .hero-meta {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-h);
+  }
+  .hero-meta-item { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .hero-meta-k { color: var(--text-dim); }
+  .hero-meta-right { justify-content: flex-end; }
+  .hero-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+    animation: hero-ping 2s infinite;
+  }
+  @keyframes hero-ping {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  }
+
+  /* Name */
+  .hero-name {
+    font-family: var(--display);
+    font-size: var(--fs-mega);
+    line-height: 0.86;
+    letter-spacing: -0.045em;
+    font-weight: 400;
+    color: var(--text-h);
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+  }
+  .hero-name-line { display: block; position: relative; white-space: nowrap; width: fit-content; }
+  .hero-name-line-2 { padding-left: clamp(0rem, 9vw, 10rem); white-space: normal; }
+  .hero-name-serif {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    font-size: 0.92em;
+    margin-right: 0.04em;
+  }
+  .hero-name-sup {
+    position: absolute;
+    left: 100%;
+    top: 0.55em;
+    margin-left: 0.9rem;
+    font-family: var(--mono);
+    font-size: clamp(0.7rem, 1vw, 0.85rem);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+  }
+
+  /* Bottom row */
+  .hero-bottom {
+    display: grid;
+    grid-template-columns: 1.1fr 1.2fr 1fr;
+    gap: clamp(1.25rem, 3vw, 3rem);
+    align-items: end;
+    padding-bottom: clamp(1.25rem, 3vh, 2rem);
+  }
+  .hero-role { display: flex; flex-direction: column; gap: 0.5rem; }
+  .hero-role-k { color: var(--text-dim); }
+  .hero-rotator {
+    position: relative;
+    display: inline-flex;
+    height: 1.15em;
+    overflow: hidden;
+    perspective: 600px;
+    font-family: var(--display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-h);
+    line-height: 1.15;
+  }
+  .hero-rotator-word { display: inline-block; white-space: nowrap; transform-origin: 50% 50% -20px; }
+  /* Taller masks so matras (hi/kn) and Nastaliq ascenders/descenders (ur) are not cut */
+  :lang(hi) .hero-rotator, :lang(kn) .hero-rotator { height: 1.7em; line-height: 1.7; }
+  :lang(ur) .hero-rotator { height: 2.3em; line-height: 2.3; }
+  :lang(ur) .hero-desc { line-height: 2.1; }
+
+  .hero-copy { display: flex; flex-direction: column; gap: 0.75rem; }
+  .hero-desc { font-size: var(--text-base); line-height: 1.65; color: var(--text); max-width: 34rem; }
+  .hero-note { color: var(--accent); font-size: 0.68rem; line-height: 1.5; }
+  [data-theme="light"] .hero-note { color: var(--accent); }
+
+  .hero-cta { display: flex; align-items: flex-end; justify-content: flex-end; gap: 1.5rem; }
+  .hero-cta-orb {
+    position: relative;
+    width: clamp(7.5rem, 11vw, 9.5rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-h);
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    letter-spacing: -0.01em;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
+    overflow: hidden;
+    cursor: pointer;
+    isolation: isolate;
+    transition: color 0.4s var(--ease-out), border-color 0.4s;
+  }
+  .hero-cta-orb-fill {
+    position: absolute; inset: 0; z-index: -1; border-radius: 50%;
+    background: var(--accent);
+    transform: translateY(101%);
+    transition: transform 0.6s var(--ease-out);
+  }
+  .hero-cta-orb:hover { color: var(--on-accent); border-color: var(--accent); }
+  .hero-cta-orb:hover .hero-cta-orb-fill { transform: translateY(0); }
+  .hero-cta-orb-icon { transition: transform 0.5s var(--ease-out); }
+  .hero-cta-orb:hover .hero-cta-orb-icon { transform: rotate(-45deg); }
+
+  .hero-cta-links { display: flex; flex-direction: column; gap: 0.65rem; align-items: flex-start; }
+  .hero-link {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--text-h);
+    font-family: var(--font); font-size: var(--text-sm); font-weight: 500;
+  }
+  .hero-link svg { transition: transform 0.4s var(--ease-out); }
+  .hero-link:hover svg { transform: translate(2px, -2px); color: var(--accent); }
+
+  .hero-socials {
+    display: flex; gap: 0.5rem; margin-top: 0.4rem;
+    font-family: var(--mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .hero-socials a { color: var(--text); transition: color 0.25s; }
+  .hero-socials a:hover { color: var(--accent); }
+
+  /* Marquee */
+  .hero-marquee {
+    width: 100%;
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: clamp(0.6rem, 1.5vh, 1rem) 0;
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .hero-marquee-track {
+    display: flex; width: max-content;
+    animation: marquee 38s linear infinite;
+  }
+  .hero-marquee:hover .hero-marquee-track { animation-play-state: paused; }
+  .hero-marquee-item {
+    display: inline-flex; align-items: center; gap: clamp(1rem, 2.5vw, 2rem);
+    padding-right: clamp(1rem, 2.5vw, 2rem);
+    font-family: var(--display);
+    font-size: clamp(1.5rem, 3.4vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--text-h);
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+  .hero-marquee-star { color: var(--accent); font-size: 0.5em; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  [dir="rtl"] .hero-marquee-track { animation-direction: reverse; }
+
+  /* Scroll cue */
+  .hero-scroll {
+    position: absolute;
+    right: var(--gutter);
+    top: 50%;
+    transform: translateY(-50%) rotate(90deg);
+    transform-origin: 100% 50%;
+    display: flex; align-items: center; gap: 0.75rem;
+    background: none; border: none; cursor: pointer; color: var(--text);
+  }
+  .hero-scroll-line { position: relative; width: 56px; height: 1px; background: var(--border-strong); overflow: hidden; }
+  .hero-scroll-line span {
+    position: absolute; inset: 0; background: var(--accent);
+    animation: scroll-line 2.2s var(--ease-in-out) infinite;
+  }
+  @keyframes scroll-line {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
+
+  /* ── Responsive ───────────────────────────────────── */
+  @media (max-width: 1100px) {
+    .hero-bottom { grid-template-columns: 1fr 1fr; }
+    .hero-role { grid-column: 1 / -1; }
+    .hero-meta { grid-template-columns: repeat(3, 1fr); }
+    .hero-meta-hide-md { display: none; }
+    .hero-scroll { display: none; }
+  }
+  @media (max-width: 720px) {
+    .hero { padding-top: 6rem; }
+    .hero-meta { grid-template-columns: 1fr 1fr; }
+    .hero-meta-hide-sm { display: none; }
+    .hero-bottom { grid-template-columns: 1fr; }
+    .hero-cta { justify-content: space-between; }
+    .hero-name-line-2 { padding-left: 0; }
+    /* Phones: the tag drops under "Azzam" on one line instead of floating */
+    .hero-name-sup {
+      position: static;
+      margin-left: 0 !important;
+      flex-direction: row;
+      gap: 0.5em;
+      margin: 0.6rem 0 0.9rem;
+      font-size: 0.68rem;
+      white-space: normal;
+      flex-wrap: wrap;
+    }
+  }
+`;

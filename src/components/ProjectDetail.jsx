@@ -1,7 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { X, ChevronLeft, ChevronRight, CheckCircle2, ExternalLink } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import SplitText from './fx/SplitText';
+import { accentLast } from '../lib/motion';
 
 export default function ProjectDetail({ project, onClose }) {
   const [current, setCurrent] = useState(0);
@@ -80,11 +82,7 @@ export default function ProjectDetail({ project, onClose }) {
     };
   }, [resetTimer]);
 
-  // Reset state when project changes
-  useEffect(() => {
-    setCurrent(0);
-    setDirection(0);
-  }, [project?.id]);
+  // No reset effect needed: Projects mounts a fresh ProjectDetail per open.
 
   if (!project) return null;
 
@@ -103,6 +101,11 @@ export default function ProjectDetail({ project, onClose }) {
     }),
   };
 
+  const title = t(`${project.i18nKey}.title`);
+  const highlights = t(`${project.i18nKey}.highlights`, { returnObjects: true });
+  const coreFeatures = t(`${project.i18nKey}.coreFeatures`, { returnObjects: true });
+  const pad = (n) => String(n).padStart(2, '0');
+
   return (
     <AnimatePresence>
       <motion.div
@@ -110,512 +113,307 @@ export default function ProjectDetail({ project, onClose }) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="project-detail-overlay"
+        className="pd-overlay"
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 30 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: 30 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={{ opacity: 0, y: 40, clipPath: 'inset(8% 4% 8% 4% round 20px)' }}
+          animate={{ opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0% round 20px)' }}
+          exit={{ opacity: 0, y: 40 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           onClick={e => e.stopPropagation()}
-          className={`project-detail-modal ${isMobileApp ? 'mobile-project' : 'web-project'}`}
+          className={`pd ${isMobileApp ? 'pd--mobile' : 'pd--web'}`}
+          style={{ '--pd-tint': project.color || 'var(--accent)' }}
         >
-          {/* Close button */}
-          <button onClick={onClose} aria-label="Close" className="modal-close-btn">
+          <button onClick={onClose} aria-label="Close" className="pd-close" data-cursor="">
             <X size={18} />
           </button>
 
-          {/* Left: Carousel */}
+          {/* Left: screenshots */}
           <div
-            className={`carousel-container ${isMobileApp ? 'carousel-mobile' : 'carousel-web'}`}
+            className="pd-stage"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
           >
-            <div className="carousel-track">
+            <div className="pd-track">
               <AnimatePresence initial={false} custom={direction} mode="popLayout">
                 <motion.img
                   key={current}
                   src={images[current]}
-                  alt={`${t(`${project.i18nKey}.title`)} screenshot ${current + 1}`}
+                  alt={`${title} screenshot ${current + 1}`}
                   custom={direction}
                   variants={slideVariants}
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
-                  className={`carousel-image ${isMobileApp ? 'carousel-image-mobile' : 'carousel-image-web'}`}
+                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                  className="pd-img"
                   draggable={false}
                 />
               </AnimatePresence>
             </div>
 
-            {/* Carousel controls */}
             {images.length > 1 && (
-              <>
-                <button onClick={prev} aria-label="Previous image" className="carousel-btn carousel-btn-prev">
-                  <ChevronLeft size={20} />
-                </button>
-                <button onClick={next} aria-label="Next image" className="carousel-btn carousel-btn-next">
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-
-            {/* Dots / indicators */}
-            {images.length > 1 && (
-              <div className="carousel-dots">
-                {images.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => goTo(i)}
-                    aria-label={`Go to image ${i + 1}`}
-                    className={`carousel-dot ${i === current ? 'active' : ''}`}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Image counter */}
-            <div className="carousel-counter">
-              {current + 1} / {images.length}
-            </div>
-          </div>
-
-          {/* Right: Project info */}
-          <div className="project-info-panel">
-            <div className="project-info-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <span style={{ fontSize: '1.8rem' }}>{project.emoji}</span>
-                <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-h)' }}>
-                  {t(`${project.i18nKey}.title`)}
-                </h2>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <span className="project-type-badge" style={{ background: isMobileApp ? 'rgba(16,185,129,0.1)' : 'rgba(59,130,246,0.1)', color: isMobileApp ? '#10b981' : '#3b82f6', borderColor: isMobileApp ? 'rgba(16,185,129,0.3)' : 'rgba(59,130,246,0.3)' }}>
-                  {isMobileApp ? '📱 Mobile' : '🌐 Web'}
+              <div className="pd-controls">
+                <span className="pd-count t-mono">
+                  <b>{pad(current + 1)}</b> / {pad(images.length)}
                 </span>
-                <span className="project-date-badge">
-                  {t(`${project.i18nKey}.date`)}
-                </span>
-              </div>
-            </div>
-
-            <p style={{
-              color: 'var(--text)', lineHeight: 1.8, fontSize: '0.92rem',
-              marginBottom: '1.5rem',
-            }}>
-              {t(`${project.i18nKey}.description`)}
-            </p>
-
-            {/* Highlights */}
-            <h3 className="section-heading">{t('projects.keyHighlights')}</h3>
-            <ul className="highlights-list">
-              {(t(`${project.i18nKey}.highlights`, { returnObjects: true }) || []).map((h, i) => (
-                <motion.li
-                  key={i}
-                  initial={{ opacity: 0, x: 15 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.15 + i * 0.08 }}
-                  className="highlight-item"
-                >
-                  <CheckCircle2 size={15} style={{ color: 'var(--accent)', marginTop: '0.2rem', flexShrink: 0 }} />
-                  {h}
-                </motion.li>
-              ))}
-            </ul>
-
-            {/* Core Features */}
-            {(() => {
-              const coreFeatures = t(`${project.i18nKey}.coreFeatures`, { returnObjects: true });
-              return Array.isArray(coreFeatures) && coreFeatures.length > 0 ? (
-                <>
-                  <h3 className="section-heading">{t('projects.coreFeatures')}</h3>
-                  <ul className="features-list">
-                    {coreFeatures.map((f, i) => (
-                      <motion.li
-                        key={i}
-                        initial={{ opacity: 0, x: 15 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 + i * 0.06 }}
-                        className="feature-item"
-                      >
-                        <span style={{ color: project.color, marginTop: '0.1rem', flexShrink: 0 }}>●</span>
-                        {f}
-                      </motion.li>
-                    ))}
-                  </ul>
-                </>
-              ) : null;
-            })()}
-
-            {/* Tech stack */}
-            <h3 className="section-heading">{t('projects.technologiesUsed')}</h3>
-            <div className="tech-stack-tags">
-              {project.stack.map(tech => (
-                <span key={tech} className="tech-tag">{tech}</span>
-              ))}
-            </div>
-
-            {/* Live app / store links */}
-            {Array.isArray(project.stores) && project.stores.length > 0 && (
-              <>
-                <h3 className="section-heading" style={{ marginTop: '1.5rem' }}>{t('projects.liveApp')}</h3>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-                  {project.stores.map(s => (
-                    <a
-                      key={s.url}
-                      href={s.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={e => e.stopPropagation()}
-                      className="github-link"
-                      style={{ marginTop: 0 }}
-                    >
-                      {s.label} <ExternalLink size={14} />
-                    </a>
+                <div className="pd-bars">
+                  {images.map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => goTo(i)}
+                      aria-label={`Go to image ${i + 1}`}
+                      aria-current={i === current}
+                      className={`pd-bar ${i === current ? 'is-on' : ''}`}
+                    />
                   ))}
                 </div>
-              </>
+                <div className="pd-arrows">
+                  <button onClick={prev} aria-label="Previous image" className="pd-arrow">
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button onClick={next} aria-label="Next image" className="pd-arrow">
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right: details */}
+          <div className="pd-info" data-lenis-prevent>
+            <span className="pd-meta t-mono">
+              <span>{isMobileApp ? 'Mobile' : 'Web'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t(`${project.i18nKey}.date`)}</span>
+            </span>
+            <SplitText as="h2" className="pd-title" dir="ltr" text={accentLast(title)} by="words" />
+
+            <p className="pd-desc">{t(`${project.i18nKey}.description`)}</p>
+
+            {Array.isArray(highlights) && highlights.length > 0 && (
+              <section className="pd-block">
+                <h3 className="pd-label t-mono">{t('projects.keyHighlights')}</h3>
+                <ol className="pd-list">
+                  {highlights.map((h, i) => (
+                    <motion.li
+                      key={i}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.25 + i * 0.06, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <span className="pd-n t-mono">{pad(i + 1)}</span>
+                      <span>{h}</span>
+                    </motion.li>
+                  ))}
+                </ol>
+              </section>
             )}
 
-            {/* GitHub link */}
-            {project.github && (
-              <a
-                href={project.github}
-                target="_blank"
-                rel="noreferrer"
-                onClick={e => e.stopPropagation()}
-                className="github-link"
-              >
-                View on GitHub <ExternalLink size={14} />
-              </a>
+            {Array.isArray(coreFeatures) && coreFeatures.length > 0 && (
+              <section className="pd-block">
+                <h3 className="pd-label t-mono">{t('projects.coreFeatures')}</h3>
+                <ul className="pd-features">
+                  {coreFeatures.map((f, i) => <li key={i}>{f}</li>)}
+                </ul>
+              </section>
+            )}
+
+            <section className="pd-block">
+              <h3 className="pd-label t-mono">{t('projects.technologiesUsed')}</h3>
+              <p className="pd-stack t-mono">
+                {project.stack.map((tech, i) => (
+                  <span key={tech}>{i > 0 && <i aria-hidden="true"> / </i>}{tech}</span>
+                ))}
+              </p>
+            </section>
+
+            {((Array.isArray(project.stores) && project.stores.length > 0) || project.github) && (
+              <div className="pd-links">
+                {Array.isArray(project.stores) && project.stores.map(s => (
+                  <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="pd-link">
+                    {s.label} <ArrowUpRight size={16} />
+                  </a>
+                ))}
+                {project.github && (
+                  <a href={project.github} target="_blank" rel="noreferrer" className="pd-link">
+                    GitHub <ArrowUpRight size={16} />
+                  </a>
+                )}
+              </div>
             )}
           </div>
         </motion.div>
       </motion.div>
 
-      <style>{`
-        .project-detail-overlay {
-          position: fixed;
-          inset: 0;
-          z-index: 9999;
-          background: rgba(0,0,0,0.7);
-          backdrop-filter: blur(8px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 1.5rem;
-        }
-
-        .project-detail-modal {
-          background: var(--bg-card);
-          border: 1px solid var(--border);
-          border-radius: 20px;
-          max-width: var(--container);
-          width: 100%;
-          height: 82vh;
-          max-height: 82vh;
-          /* dvh tracks the visible viewport, so mobile browser chrome
-             showing/hiding doesn't clip the modal. vh above is the fallback. */
-          height: 82dvh;
-          max-height: 82dvh;
-          overflow: hidden;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          position: relative;
-        }
-
-        .modal-close-btn {
-          position: absolute;
-          top: 1rem;
-          right: 1rem;
-          z-index: 10;
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          background: var(--bg-secondary);
-          border: 1px solid var(--border);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--text);
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        .modal-close-btn:hover {
-          border-color: var(--accent);
-          color: var(--accent);
-        }
-
-        /* Carousel container */
-        .carousel-container {
-          position: relative;
-          background: var(--bg-secondary);
-          border-radius: 20px 0 0 20px;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .carousel-track {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          overflow: hidden;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        /* Web project images: landscape, fill the container fully */
-        .carousel-image-web {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          object-fit: contain;
-          padding: 0;
-          background: #1a1a2e;
-        }
-
-        /* Mobile app images: portrait phone mockup style */
-        .carousel-image-mobile {
-          position: absolute;
-          height: 85%;
-          max-width: 55%;
-          object-fit: contain;
-          border-radius: 16px;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-        }
-
-        /* Mobile carousel has centered dark bg */
-        .carousel-mobile {
-          background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-        }
-
-        .carousel-web {
-          background: #1a1a2e;
-        }
-
-        /* Carousel buttons */
-        .carousel-btn {
-          position: absolute;
-          top: 50%;
-          transform: translateY(-50%);
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          border: none;
-          background: rgba(0,0,0,0.5);
-          color: #fff;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s;
-          z-index: 3;
-          backdrop-filter: blur(4px);
-        }
-        .carousel-btn:hover {
-          background: rgba(0,0,0,0.8);
-          transform: translateY(-50%) scale(1.1);
-        }
-        .carousel-btn-prev { left: 0.75rem; }
-        .carousel-btn-next { right: 0.75rem; }
-
-        /* Dots */
-        .carousel-dots {
-          position: absolute;
-          bottom: 1rem;
-          left: 50%;
-          transform: translateX(-50%);
-          display: flex;
-          gap: 0.4rem;
-          z-index: 3;
-          background: rgba(0,0,0,0.4);
-          padding: 0.4rem 0.6rem;
-          border-radius: 20px;
-          backdrop-filter: blur(4px);
-        }
-        .carousel-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          border: none;
-          cursor: pointer;
-          background: rgba(255,255,255,0.4);
-          transition: all 0.3s;
-        }
-        .carousel-dot.active {
-          background: var(--accent);
-          width: 22px;
-          border-radius: 10px;
-        }
-
-        /* Counter */
-        .carousel-counter {
-          position: absolute;
-          top: 1rem;
-          left: 1rem;
-          font-size: 0.75rem;
-          font-family: var(--mono);
-          color: rgba(255,255,255,0.8);
-          background: rgba(0,0,0,0.4);
-          padding: 0.25rem 0.6rem;
-          border-radius: 6px;
-          backdrop-filter: blur(4px);
-          z-index: 3;
-        }
-
-        /* Project info panel */
-        .project-info-panel {
-          padding: 2.5rem 2rem;
-          overflow-y: auto;
-          max-height: 82vh;
-          max-height: 82dvh;
-        }
-        .project-info-panel::-webkit-scrollbar { width: 6px; }
-        .project-info-panel::-webkit-scrollbar-track { background: transparent; }
-        .project-info-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-        .project-info-panel::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-
-        .project-info-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 1.5rem;
-          gap: 0.75rem;
-          flex-wrap: wrap;
-        }
-
-        .project-type-badge {
-          font-family: var(--mono);
-          font-size: 0.72rem;
-          padding: 0.2rem 0.6rem;
-          border-radius: 6px;
-          border: 1px solid;
-          white-space: nowrap;
-        }
-
-        .project-date-badge {
-          font-family: var(--mono);
-          font-size: 0.72rem;
-          color: var(--accent);
-          background: rgba(124,58,237,0.1);
-          border: 1px solid rgba(124,58,237,0.3);
-          padding: 0.2rem 0.6rem;
-          border-radius: 6px;
-          white-space: nowrap;
-        }
-
-        .section-heading {
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: var(--text-h);
-          text-transform: uppercase;
-          letter-spacing: 0.08em;
-          margin-bottom: 0.75rem;
-        }
-
-        .highlights-list, .features-list {
-          list-style: none;
-          display: flex;
-          flex-direction: column;
-          gap: 0.6rem;
-          margin-bottom: 1.75rem;
-        }
-
-        .highlight-item, .feature-item {
-          display: flex;
-          gap: 0.6rem;
-          align-items: flex-start;
-          font-size: 0.88rem;
-          color: var(--text);
-          line-height: 1.6;
-        }
-
-        .tech-stack-tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.4rem;
-        }
-
-        .tech-tag {
-          background: rgba(124,58,237,0.1);
-          border: 1px solid rgba(124,58,237,0.25);
-          color: var(--accent);
-          border-radius: 8px;
-          padding: 0.3rem 0.75rem;
-          font-size: 0.78rem;
-          font-family: var(--mono);
-          font-weight: 500;
-        }
-
-        .github-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          margin-top: 1.5rem;
-          padding: 0.6rem 1.2rem;
-          background: var(--bg-secondary);
-          border: 1px solid var(--border);
-          border-radius: 10px;
-          color: var(--text-h);
-          font-size: 0.85rem;
-          font-weight: 500;
-          text-decoration: none;
-          transition: border-color 0.2s, transform 0.2s;
-        }
-        .github-link:hover {
-          border-color: var(--accent);
-          transform: translateY(-2px);
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-          .project-detail-modal {
-            grid-template-columns: 1fr !important;
-            height: 92dvh !important;
-            max-height: 92dvh !important;
-          }
-          .carousel-container {
-            border-radius: 20px 20px 0 0 !important;
-            min-height: 280px !important;
-            max-height: 280px !important;
-          }
-          .carousel-image-mobile {
-            height: 75%;
-            max-width: 40%;
-          }
-          .project-info-panel {
-            max-height: calc(92dvh - 280px) !important;
-            padding: 1.5rem 1.25rem;
-          }
-          .project-info-header {
-            flex-direction: column;
-            align-items: flex-start;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .project-detail-overlay {
-            padding: 0.5rem;
-          }
-          .carousel-container {
-            min-height: 220px !important;
-            max-height: 220px !important;
-          }
-          .carousel-image-mobile {
-            height: 70%;
-            max-width: 35%;
-          }
-          .project-info-panel {
-            max-height: calc(92dvh - 220px) !important;
-          }
-        }
-      `}</style>
+      <style>{pdStyles}</style>
     </AnimatePresence>
   );
 }
+
+const pdStyles = `
+  .pd-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    display: flex; align-items: center; justify-content: center;
+    padding: clamp(0.5rem, 2.5vw, 2rem);
+  }
+  .pd {
+    position: relative;
+    width: 100%; max-width: var(--container);
+    height: 86vh; height: 86dvh;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 40px 120px -30px rgba(0,0,0,0.55);
+  }
+  .pd-close {
+    position: absolute; top: 1rem; inset-inline-end: 1rem; z-index: 5;
+    width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--bg-secondary); color: var(--text-h);
+    border: 1px solid var(--border-strong);
+    transition: transform 0.4s var(--ease-out), background 0.25s, color 0.25s;
+  }
+  .pd-close:hover { transform: rotate(90deg); background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+  /* Stage */
+  .pd-stage {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(120% 80% at 30% 20%, color-mix(in srgb, var(--pd-tint) 22%, transparent), transparent 60%),
+      var(--bg-card);
+    border-inline-end: 1px solid var(--border);
+  }
+  .pd-track { position: absolute; inset: 0 0 64px; display: grid; place-items: center; overflow: hidden; }
+  .pd-img { position: absolute; object-fit: contain; }
+  .pd--web .pd-img {
+    width: 88%; max-height: 80%;
+    border-radius: var(--radius-md);
+    box-shadow: 0 30px 70px -25px rgba(0,0,0,0.5);
+  }
+  .pd--mobile .pd-img {
+    height: 86%; max-width: 60%;
+    border-radius: 22px;
+    box-shadow: 0 30px 70px -25px rgba(0,0,0,0.55);
+  }
+  .pd-controls {
+    position: absolute; inset: auto 0 0 0; height: 64px;
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0 1.25rem;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg-card) 80%, transparent);
+  }
+  .pd-count { color: var(--text-dim); font-size: var(--text-xs); direction: ltr; }
+  .pd-count b { color: var(--text-h); font-weight: 600; }
+  .pd-bars { flex: 1; display: flex; gap: 6px; }
+  .pd-bar {
+    flex: 1; height: 3px; border-radius: 2px;
+    background: var(--border-strong);
+    position: relative; overflow: hidden; padding: 0;
+    border: 0; cursor: pointer;
+    transition: background 0.3s;
+  }
+  .pd-bar:hover { background: var(--text-dim); }
+  .pd-bar::before { content: ''; position: absolute; inset: -10px 0; }
+  .pd-bar.is-on { background: var(--accent); }
+  .pd-arrows { display: flex; gap: 0.5rem; }
+  .pd-arrow {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: grid; place-items: center;
+    color: var(--text-h); background: transparent;
+    border: 1px solid var(--border-strong); cursor: pointer;
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .pd-arrow:hover { background: var(--text-h); color: var(--bg); border-color: transparent; }
+
+  /* Info */
+  .pd-info {
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: clamp(1.5rem, 3.5vw, 3rem);
+    padding-inline-end: clamp(1.5rem, 4vw, 3.5rem);
+  }
+  .pd-info::-webkit-scrollbar { width: 6px; }
+  .pd-info::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  .pd-meta { display: flex; gap: 0.6rem; color: var(--accent); margin-bottom: 1rem; }
+  .pd-title {
+    display: block;
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    font-variation-settings: 'wdth' 88;
+    padding-inline-end: 3rem;
+    margin-bottom: 1.5rem;
+  }
+  .pd-title .t-serif { color: var(--accent); }
+  .pd-desc { color: var(--text); line-height: 1.75; font-size: var(--text-base); max-width: 58ch; }
+
+  .pd-block { margin-top: 2.25rem; }
+  .pd-label {
+    display: flex; align-items: center; gap: 0.75rem;
+    color: var(--text-dim); font-size: var(--text-xs); font-weight: 500;
+    margin-bottom: 0.9rem;
+  }
+  .pd-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .pd-list { list-style: none; }
+  .pd-list li {
+    display: grid; grid-template-columns: 2.25rem 1fr; gap: 0.5rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-h); line-height: 1.55; font-size: 0.95rem;
+  }
+  .pd-n { color: var(--accent); font-size: var(--text-xs); padding-top: 0.2rem; }
+  .pd-features {
+    list-style: none;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.55rem 1.5rem;
+  }
+  .pd-features li {
+    position: relative; padding-inline-start: 1rem;
+    color: var(--text); font-size: 0.9rem; line-height: 1.5;
+  }
+  .pd-features li::before {
+    content: ''; position: absolute; inset-inline-start: 0; top: 0.6em;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--pd-tint);
+  }
+  .pd-stack { color: var(--text-h); font-size: 0.82rem; line-height: 1.9; text-transform: none; letter-spacing: 0; }
+  .pd-stack i { color: var(--text-dim); font-style: normal; }
+  .pd-links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2.25rem; }
+  .pd-link {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.7rem 1.2rem; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong); color: var(--text-h);
+    font-weight: 500; font-size: 0.9rem; text-decoration: none;
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .pd-link:hover { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+  /* RTL: keep the English layout (carousel left, content right); only the content column reads right-to-left */
+  [dir="rtl"] .pd { direction: ltr; }
+  [dir="rtl"] .pd-info {
+    direction: rtl;
+    padding-left: clamp(1.5rem, 3.5vw, 3rem);
+    padding-right: clamp(1.5rem, 4vw, 3.5rem);
+  }
+  [dir="rtl"] .pd-title { text-align: right; padding-left: 0; padding-right: 3rem; }
+  :lang(ur) .pd-desc, :lang(ur) .pd-list li, :lang(ur) .pd-features li { line-height: 2.1; }
+
+  @media (max-width: 820px) {
+    .pd { grid-template-columns: 1fr; grid-template-rows: 300px minmax(0, 1fr); height: 94dvh; }
+    .pd-stage { border-inline-end: 0; border-bottom: 1px solid var(--border); }
+    .pd--mobile .pd-img { height: 84%; max-width: 46%; border-radius: 16px; }
+    .pd-title { font-size: clamp(1.8rem, 8vw, 2.6rem); }
+  }
+  @media (max-width: 480px) {
+    .pd { grid-template-rows: 240px minmax(0, 1fr); }
+    .pd-controls { gap: 0.75rem; padding: 0 0.9rem; }
+  }
+`;

@@ -134,10 +134,10 @@ export default function GamesModal({ onClose }) {
     { id: 'flappy', label: t('games.flappyBird'), icon: <Bird size={18} /> },
   ];
 
-  const hasActiveGame = isDinoRunning() || isFlappyRunning() || isQuizPlaying();
-  const confirmMessage = confirm === 'close'
-    ? (hasActiveGame ? t('games.quitClose') : t('games.quitCloseIdle'))
-    : t('games.quitSwitch');
+  // The confirm only opens while a game is running (see requestClose /
+  // requestTabChange), so the "idle" wording is never needed here. Not
+  // reading the running refs during render also keeps React's rules happy.
+  const confirmMessage = confirm === 'close' ? t('games.quitClose') : t('games.quitSwitch');
 
   return createPortal(
     <AnimatePresence>
@@ -151,13 +151,22 @@ export default function GamesModal({ onClose }) {
       >
         {/* Header */}
         <header className="games-header">
-          <nav className="games-tabs">
-            {tabs.map(tabItem => (
+          <span className="games-brand" aria-hidden="true">
+            <i />{t('games.arcade')}
+          </span>
+          <nav className="games-tabs" role="tablist">
+            {tabs.map((tabItem, i) => (
               <button
                 key={tabItem.id}
+                role="tab"
+                aria-selected={tab === tabItem.id}
                 onClick={() => requestTabChange(tabItem.id)}
                 className={`games-tab ${tab === tabItem.id ? 'games-tab-active' : ''}`}
               >
+                {tab === tabItem.id && (
+                  <motion.span layoutId="games-tab-bg" className="games-tab-bg" transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} />
+                )}
+                <span className="games-tab-i">{String(i + 1).padStart(2, '0')}</span>
                 {tabItem.icon}
                 <span className="games-tab-label">{tabItem.label}</span>
               </button>
@@ -217,69 +226,74 @@ const gamesModalStyles = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-secondary);
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg);
     flex-shrink: 0;
-    gap: 0.75rem;
+    gap: 1rem;
   }
+  .games-brand {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    font-family: var(--serif); font-style: italic; font-size: 1.6rem; color: var(--text-h);
+    line-height: 1;
+  }
+  .games-brand i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
   .games-tabs {
     display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    gap: 0.25rem;
     align-items: center;
+    padding: 0.3rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
   }
 
   .games-tab {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 0.45rem;
     background: transparent;
-    border: 1.5px solid var(--border);
+    border: 0;
     color: var(--text);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     padding: 0.55rem 1rem;
     cursor: pointer;
-    font-family: var(--font);
-    font-size: 0.9rem;
+    font-family: var(--display);
+    font-size: 0.95rem;
     font-weight: 500;
-    transition: all 0.2s ease;
+    transition: color 0.3s ease;
     white-space: nowrap;
   }
-
-  .games-tab:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: var(--accent-glow);
-  }
-
-  .games-tab-active {
-    border-color: var(--accent) !important;
-    color: var(--accent) !important;
-    background: var(--accent-glow) !important;
-    font-weight: 600;
-    box-shadow: 0 0 12px var(--accent-glow);
-  }
+  .games-tab:hover { color: var(--text-h); }
+  .games-tab-active, .games-tab-active:hover { color: var(--on-accent); }
+  .games-tab-bg { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); z-index: -1; }
+  .games-tab-i { font-family: var(--mono); font-size: 0.65rem; opacity: 0.6; }
 
   .games-close-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
     background: transparent;
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    color: var(--text-h);
     cursor: pointer;
-    padding: 0.5rem;
-    transition: all 0.2s ease;
+    transition: transform 0.4s var(--ease-out), background 0.25s, color 0.25s;
     flex-shrink: 0;
   }
 
   .games-close-btn:hover {
-    border-color: #ef4444;
-    color: #ef4444;
-    background: rgba(239, 68, 68, 0.08);
+    transform: rotate(90deg);
+    background: var(--text-h);
+    color: var(--bg);
+    border-color: transparent;
+  }
+  @media (max-width: 640px) {
+    .games-brand { display: none; }
+    .games-tab-i { display: none; }
   }
 
   /* ─── Content ─── */
@@ -378,8 +392,10 @@ const gamesModalStyles = `
 
   .games-confirm-card h3 {
     color: var(--text-h);
-    font-size: 1.15rem;
-    font-weight: 700;
+    font-family: var(--display);
+    font-size: 1.5rem;
+    letter-spacing: -0.03em;
+    font-weight: 600;
     margin: 0.25rem 0;
   }
 

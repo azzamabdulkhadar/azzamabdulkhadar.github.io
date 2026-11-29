@@ -1,116 +1,130 @@
-import { motion } from 'framer-motion';
-import { useInView } from 'framer-motion';
-import { useRef } from 'react';
-import { GraduationCap } from 'lucide-react';
-import SectionLabel from './SectionLabel';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import SectionLabel from './SectionLabel';
+import SplitText from './fx/SplitText';
+import { EASE_OUT, accentLast } from '../lib/motion';
+
+/* Pulls the year(s) out of a period like "06/2025" or "07/2019 – 07/2021"
+   so they can be set large; the full period stays in the small meta line. */
+function years(period = '') {
+  const ys = period.match(/\d{4}/g) ?? [];
+  if (!ys.length) return period;
+  return ys.length > 1 ? `${ys[0]}–${ys.at(-1).slice(2)}` : ys[0];
+}
 
 export default function Education() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-100px' });
   const { t } = useTranslation();
-
-  const education = [
-    {
-      degree: t('education.degree1.title'),
-      institution: t('education.degree1.institution'),
-      location: t('education.degree1.location'),
-      period: t('education.degree1.period'),
-      icon: '🎓',
-      color: '#7c3aed',
-    },
-    {
-      degree: t('education.degree2.title'),
-      institution: t('education.degree2.institution'),
-      location: t('education.degree2.location'),
-      period: t('education.degree2.period'),
-      icon: '📚',
-      color: '#06b6d4',
-    },
-  ];
+  const reduce = useReducedMotion();
+  const rows = ['degree1', 'degree2'].map(k => ({
+    key: k,
+    title: t(`education.${k}.title`),
+    institution: t(`education.${k}.institution`),
+    location: t(`education.${k}.location`),
+    period: t(`education.${k}.period`),
+  }));
 
   return (
-    <section id="education" ref={ref} style={{ padding: 'var(--space-2xl) var(--gutter)', background: 'var(--bg-secondary)' }}>
-      <div style={{ maxWidth: 'var(--container)', margin: '0 auto' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-          style={{ textAlign: 'center', marginBottom: 'var(--space-xl)' }}
-        >
-          <SectionLabel>{t('education.label')}</SectionLabel>
-          <h2 style={{ fontSize: 'var(--h2)', fontWeight: 700 }}>
-            {t('education.heading')}
-          </h2>
-        </motion.div>
+    <section id="education" className="edu">
+      <div className="edu-inner">
+        <header className="edu-head">
+          <SectionLabel index={5}>{t('education.label')}</SectionLabel>
+          <SplitText as="h2" className="edu-title" text={accentLast(t('education.heading'))} by="chars" />
+        </header>
 
-        <div style={{ maxWidth: '45rem', margin: '0 auto', position: 'relative' }}>
-          {/* Timeline line — sits behind the dots, centred on them */}
-          <div className="edu-line" style={{
-            position: 'absolute', top: 0, bottom: 0,
-            width: 2, background: 'linear-gradient(to bottom, var(--accent), var(--accent-2))',
-            opacity: 0.3,
-          }} />
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
-            {education.map(({ degree, institution, location, period, icon, color }, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -30 }}
-                animate={inView ? { opacity: 1, x: 0 } : {}}
-                transition={{ delay: i * 0.2, duration: 0.6 }}
-                className="edu-row"
-                style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}
-              >
-                {/* Timeline dot */}
-                <div className="edu-dot" style={{
-                  width: 48, height: 48, borderRadius: '50%',
-                  border: `2px solid ${color}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 'var(--text-xl)', flexShrink: 0, zIndex: 1,
-                  background: 'var(--bg-card)',
-                }}>
-                  {icon}
-                </div>
-
-                <div style={{
-                  flex: 1, minWidth: 0,
-                  background: 'var(--bg-card)', border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius-lg)', padding: 'clamp(1rem, 3vw, 1.5rem)',
-                  borderLeft: `3px solid ${color}`,
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                    <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--text-h)' }}>{degree}</h3>
-                    <span style={{
-                      fontFamily: 'var(--mono)', fontSize: 'var(--text-xs)',
-                      color: color, background: `${color}18`,
-                      border: `1px solid ${color}40`,
-                      padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap',
-                    }}>{period}</span>
-                  </div>
-                  <div style={{ color: color, fontWeight: 500, fontSize: 'var(--text-base)' }}>{institution}</div>
-                  <div style={{ color: 'var(--text)', fontSize: 'var(--text-sm)', marginTop: '0.2rem' }}>{location}</div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
+        <ol className="edu-list">
+          {rows.map((r, i) => (
+            <motion.li
+              key={r.key}
+              className="edu-row"
+              initial={reduce ? false : { opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.9, ease: EASE_OUT, delay: i * 0.1 }}
+            >
+              <span className="edu-year" data-text={years(r.period)} aria-hidden="true">{years(r.period)}</span>
+              <div className="edu-body">
+                <span className="edu-meta t-mono">
+                  <span className="edu-i">{String(i + 1).padStart(2, '0')}</span>
+                  <span>{r.period}</span>
+                </span>
+                <h3 className="edu-degree">{r.title}</h3>
+                <span className="edu-inst t-serif">{r.institution}</span>
+                <span className="edu-loc t-mono">{r.location}</span>
+              </div>
+            </motion.li>
+          ))}
+        </ol>
       </div>
-
-      <style>{`
-        /* Keep the vertical line centred on the timeline dots at every size */
-        .edu-line { left: 23px; }
-
-        @media (max-width: 480px) {
-          .edu-row { gap: 0.85rem; }
-          .edu-dot {
-            width: 38px !important;
-            height: 38px !important;
-            font-size: 1rem !important;
-          }
-          .edu-line { left: 18px; }
-        }
-      `}</style>
+      <style>{eduStyles}</style>
     </section>
   );
 }
+
+const eduStyles = `
+  .edu {
+    position: relative;
+    padding: var(--space-2xl) var(--gutter);
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  .edu-inner { max-width: var(--container); margin: 0 auto; }
+  .edu-head { margin-bottom: clamp(2rem, 5vw, 4rem); }
+  .edu-title { display: block; font-size: var(--fs-display); font-variation-settings: 'wdth' 85; }
+  .edu-title .t-serif { color: var(--accent); }
+
+  .edu-list { list-style: none; border-top: 1px solid var(--border-strong); }
+  .edu-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: clamp(1.5rem, 5vw, 5rem);
+    align-items: center;
+    padding: clamp(1.75rem, 4vw, 3.25rem) 0;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  /* Outlined year; a solid copy wipes across it on hover */
+  .edu-year {
+    position: relative;
+    display: inline-block;
+    width: fit-content;
+    /* Instrument Serif is a static font without overlapping contours, so
+       the stroke stays clean (the variable display face shows seams). */
+    font-family: var(--serif);
+    font-size: clamp(4rem, 10.5vw, 10rem);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1.2px var(--text-h);
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+  }
+  .edu-year::after {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    color: var(--accent);
+    -webkit-text-stroke: 0;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.9s var(--ease-out);
+  }
+  .edu-row:hover .edu-year::after { clip-path: inset(0 0 0 0); }
+
+  .edu-body { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+  .edu-meta { display: flex; gap: 1.25rem; color: var(--text-dim); }
+  .edu-i { color: var(--accent); }
+  .edu-degree {
+    font-size: clamp(1.6rem, 3.2vw, 2.8rem);
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+  }
+  .edu-inst { font-size: clamp(1.15rem, 1.8vw, 1.5rem); color: var(--text-h); line-height: 1.25; }
+  .edu-loc { color: var(--text-dim); text-transform: none; letter-spacing: 0.02em; }
+
+  :lang(ur) .edu-title, :lang(ur) .edu-degree { line-height: 1.6; }
+
+  @media (max-width: 900px) {
+    .edu-row { grid-template-columns: 1fr; gap: 1rem; }
+    .edu-year { font-size: clamp(3.6rem, 20vw, 6rem); }
+  }
+`;

@@ -7,7 +7,13 @@
     "education": "Education",
     "certificates": "Certificates",
     "contact": "Contact",
-    "games": "Games"
+    "games": "Games",
+    "menu": "Menu",
+    "close": "Close",
+    "theme": "Toggle theme",
+    "darkMode": "Dark",
+    "lightMode": "Light",
+    "say": "Let's talk"
   },
   "hero": {
     "greeting": "Hello, I'm",
@@ -20,7 +26,21 @@
     "contactMe": "Contact Me",
     "performanceNote": "⚡ Improved application performance by 30% through optimization techniques",
     "experienceLabel": "Experience",
-    "experienceBadge": "MERN & Flutter"
+    "experienceBadge": "MERN & Flutter",
+    "available": "Available for work",
+    "basedIn": "Based in",
+    "localTime": "Local time",
+    "iBuild": "I design & build",
+    "scroll": "Scroll",
+    "rotating": [
+      "scalable web apps",
+      "Flutter mobile apps",
+      "REST APIs",
+      "fast interfaces",
+      "MERN products"
+    ],
+    "roleTag1": "Full-Stack",
+    "roleTag2": "Mobile App Developer"
   },
   "about": {
     "label": "About Me",
@@ -28,7 +48,7 @@
     "para1": "I'm a Full Stack and Mobile App Developer from Hyderabad, India, with a B.Tech in Computer Science from VTU. Experienced in delivering production-ready applications with clean architecture, efficient state management, and measurable improvements in speed and usability.",
     "para2_prefix": "At ",
     "para2_company": "Atmez AI Solutions",
-    "para2_suffix": ", I engineer and maintain 4+ production Flutter apps across HR, education, and productivity domains, building 50+ responsive UI screens and integrating 20+ REST APIs for real-time data synchronization.",
+    "para2_suffix": ", I engineer and maintain 4+ production Flutter apps across HR, education, and productivity domains, building 100+ responsive UI screens and integrating 20+ REST APIs for real-time data synchronization.",
     "para3_prefix": "Previously at ",
     "para3_company": "Zenexis Solutions Pvt Ltd",
     "para3_suffix": ", I collaborated on 2+ full-stack MERN applications with 15+ REST APIs, reducing backend response times by 30% through query optimization and scalable schema redesign.",
@@ -49,7 +69,11 @@
       "mobileDevDesc": "Flutter, Android Development (Material UI)",
       "versionControl": "Version Control",
       "versionControlDesc": "Git, GitHub, GitLab, Bitbucket"
-    }
+    },
+    "now": "Now",
+    "before": "Before",
+    "byNumbers": "By the numbers",
+    "whatIDo": "What I do"
   },
   "skills": {
     "label": "Skills",
@@ -63,7 +87,9 @@
       "developmentTools": "Development Tools",
       "deployment": "Deployment & Publishing",
       "architecture": "Architecture"
-    }
+    },
+    "hint": "Pick a layer of the stack",
+    "tools": "tools"
   },
   "projects": {
     "label": "Projects",
@@ -152,7 +178,7 @@
       "period": "01/2026 – Present",
       "responsibilities": [
         "Engineered and maintained 4+ production Flutter apps across HR, education, and productivity domains (incl. EMS & Master Admin), serving real users.",
-        "Built 50+ responsive UI screens and integrated 20+ RESTful APIs for real-time data synchronization, enhancing functionality and user engagement.",
+        "Built 100+ responsive UI screens and integrated 20+ RESTful APIs for real-time data synchronization, enhancing functionality and user engagement.",
         "Crafted role-based UI components for dashboards, attendance tracking, and employee workflows with REST API integration using HTTP/Dio and a MySQL backend.",
         "Implemented Provider-based state management for efficient UI updates.",
         "Optimized UI performance by 20–30% via efficient state management and widget rendering, cutting crash rate by 15%.",
@@ -185,7 +211,9 @@
         "Collaborated with cross-functional teams on quality assurance and automation workflows.",
         "Contributed to internal projects focused on performance optimization and testing strategies."
       ]
-    }
+    },
+    "showMore": "Show {{n}} more",
+    "showLess": "Show less"
   },
   "education": {
     "label": "Education",
@@ -218,10 +246,22 @@
     "sending": "Sending...",
     "messageSent": "Message Sent!",
     "successMessage": "Message sent successfully! We'll get back to you soon.",
-    "errorMessage": "Failed to send message. Please try again."
+    "errorMessage": "Failed to send message. Please try again.",
+    "intro": "Have a project, a role or just a question? Write to me directly or use the form, and I'll reply by email.",
+    "copy": "Copy email",
+    "copied": "Copied",
+    "channels": "Elsewhere",
+    "formTitle": "Or send a message",
+    "invalidEmail": "Please enter a valid email address."
   },
   "footer": {
-    "text": "© 2026 Azzam Abdul Khadar. All rights reserved."
+    "text": "© 2026 Azzam Abdul Khadar. All rights reserved.",
+    "navigate": "Navigate",
+    "elsewhere": "Elsewhere",
+    "localTime": "Local time",
+    "backToTop": "Back to top",
+    "resume": "Resume",
+    "built": "Designed & built by Azzam with React, Three.js and Framer Motion."
   },
   "feedback": {
     "label": "Feedback",
@@ -238,7 +278,9 @@
     "submit": "Submit Feedback",
     "submitting": "Submitting...",
     "successMessage": "Thank you for your feedback! 🙏",
-    "errorMessage": "Failed to submit. Please try again."
+    "errorMessage": "Failed to submit. Please try again.",
+    "scaleLow": "Needs work",
+    "scaleHigh": "Loved it"
   },
   "games": {
     "title": "Games",
@@ -250,7 +292,8 @@
     "exitGame": "Exit Game",
     "dinoRunner": "Dino Runner",
     "flappyBird": "Flappy Bird",
-    "skillQuiz": "Skill Quiz"
+    "skillQuiz": "Skill Quiz",
+    "arcade": "Arcade"
   },
   "chatbot": {
     "title": "Azzam's Assistant",
@@ -305,5 +348,81 @@
     "submitting": "Submitting...",
     "successMessage": "Project inquiry sent! I'll review your details and get back to you soon.",
     "errorMessage": "Failed to submit. Please try again or email directly."
+  },
+  "certificates": {
+    "label": "Certificates",
+    "heading": "Achievements & Credentials",
+    "subtitle": "Certifications, courses and internships, each with the issuer, date and a link to verify it.",
+    "statTotal": "credentials",
+    "statIssuers": "issuers",
+    "filters": {
+      "all": "All",
+      "certification": "Certifications",
+      "course": "Courses",
+      "internship": "Internships"
+    },
+    "fields": {
+      "issued": "Issued",
+      "period": "Period",
+      "duration": "Duration",
+      "validUntil": "Valid until",
+      "credentialId": "Credential ID",
+      "with": "In collaboration with",
+      "skills": "Covered"
+    },
+    "verify": "Verify credential",
+    "visit": "Visit issuer",
+    "items": {
+      "oracle": {
+        "desc": "Oracle's foundation-level certification in artificial intelligence and machine learning, focused on applying them with Oracle Cloud Infrastructure services."
+      },
+      "perfai": {
+        "desc": "A six-month remote internship with PerfAI, Inc., an AI-driven performance testing platform in Santa Clara, CA. Conduct and performance were rated satisfactory.",
+        "duration": "6 months"
+      },
+      "java": {
+        "desc": "A course on building web applications with Java, completed through Mind Luster."
+      },
+      "mern": {
+        "desc": "Hands-on training in MongoDB, Express, React and Node.js, signed off by the Director & CTO of Zenexis Solutions."
+      },
+      "genai": {
+        "desc": "A one-day bootcamp on generative AI and the Pieces developer tool, run by LetsUpgrade.",
+        "duration": "1 day"
+      },
+      "python": {
+        "desc": "A three-day Python bootcamp run by LetsUpgrade.",
+        "duration": "3 days"
+      }
+    }
+  },
+  "chat": {
+    "name": "Azzam's assistant",
+    "title": "Ask about my work",
+    "status": "Online · replies in seconds",
+    "greeting": "Hi! I'm Azzam's assistant. Ask me about his skills, projects, experience or certificates.",
+    "suggestionsLabel": "Try asking",
+    "suggestions": [
+      "What are your skills?",
+      "Tell me about your projects",
+      "What is your experience?",
+      "How can I contact you?"
+    ],
+    "placeholder": "Ask me anything…",
+    "open": "Open chat assistant",
+    "close": "Close chat",
+    "clear": "Clear chat",
+    "copy": "Copy message",
+    "copied": "Copied",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "voiceStart": "Start voice input",
+    "voiceStop": "Stop listening",
+    "noVoice": "Voice input isn't supported in this browser.",
+    "send": "Send message",
+    "drag": "Drag to move",
+    "thinking": "Thinking",
+    "you": "You",
+    "stop": "Stop reply"
   }
 }

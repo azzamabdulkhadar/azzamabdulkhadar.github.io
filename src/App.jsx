@@ -10,12 +10,17 @@ import Contact from './components/Contact';
 import Feedback from './components/Feedback';
 import Footer from './components/Footer';
 import ChatBot from './components/ChatBot';
+import SmoothScroll from './components/fx/SmoothScroll';
+import Cursor from './components/fx/Cursor';
+import ScrollProgress from './components/fx/ScrollProgress';
 import { ThemeProvider } from './ThemeContext';
 import './App.css';
 
 function App() {
   return (
     <ThemeProvider>
+      <SmoothScroll />
+      <ScrollProgress />
       <Navbar />
       <main>
         <Hero />
@@ -30,6 +35,8 @@ function App() {
       </main>
       <Footer />
       <ChatBot />
+      <Cursor />
+      <div className="grain" aria-hidden="true" />
     </ThemeProvider>
   );
 }
