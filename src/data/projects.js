@@ -1,41 +1,45 @@
 // Non-translatable project metadata. Text content (title, description, highlights)
-// comes from locale files via i18n keys: projects.ems, projects.taskhive, projects.bloodhub
+// comes from locale files via i18n keys: projects.staffsuite, projects.studydesk, projects.bloodhub
+// Screenshots are WebP copies resized from the originals in the same folders.
 
-// EMS - Mobile App (Flutter)
-import emsAdminAttendance from '../assets/images/ems/AdminAttendance.png';
-import emsAdminDash from '../assets/images/ems/adminDash.png';
-import emsStaffCalendar from '../assets/images/ems/staffCalendar.png';
-import emsStaffDash from '../assets/images/ems/staffDash.png';
-import emsStaffVacation from '../assets/images/ems/staffVacation.png';
+// StaffSuite (formerly EMS) - Mobile App (Flutter); images stay in the ems/ folder
+import emsAdminDash from '../assets/images/ems/ad_dash.webp';
+import emsEmpHome from '../assets/images/ems/emp_home.webp';
+import emsAdminAttendance from '../assets/images/ems/ad_attendance.webp';
+import emsEmpCalendar from '../assets/images/ems/emp_calendar.webp';
+import emsEmpVacation from '../assets/images/ems/emp_vacation.webp';
+import emsAdminProfile from '../assets/images/ems/ad_profile.webp';
 
-// TaskHive - Web App
-import taskhiveEvents from '../assets/images/taskHive/eventsScreen.png';
-import taskhiveNotes from '../assets/images/taskHive/notesScreen.png';
-import taskhiveTasks from '../assets/images/taskHive/tasksScreen.png';
+// StudyDesk - Web App (formerly TaskHive)
+import studydeskMyDay from '../assets/images/studyDesk/myday.webp';
+import studydeskDashboard from '../assets/images/studyDesk/dashboard.webp';
+import studydeskNotes from '../assets/images/studyDesk/notes.webp';
+import studydeskActivity from '../assets/images/studyDesk/activity.webp';
+import studydeskSettings from '../assets/images/studyDesk/settings.webp';
 
 export const projects = [
   {
-    id: 'ems',
-    i18nKey: 'projects.ems',
+    id: 'staffsuite',
+    i18nKey: 'projects.staffsuite',
     type: 'mobile', // Flutter mobile app
-    stack: ['Flutter', 'Dart', 'Dio', 'MySQL', 'REST APIs', 'Provider', 'Material UI'],
+    stack: ['Flutter', 'Dart', 'Provider', 'REST APIs', 'Firebase Cloud Messaging', 'SharedPreferences', 'fl_chart', 'Google Maps', 'PDF'],
     color: '#7c3aed',
     emoji: '👥',
-    images: [emsAdminDash, emsStaffDash, emsAdminAttendance, emsStaffCalendar, emsStaffVacation],
+    images: [emsAdminDash, emsEmpHome, emsAdminAttendance, emsEmpCalendar, emsEmpVacation, emsAdminProfile],
     stores: [
       { label: 'Admin App', url: 'https://play.google.com/store/apps/details?id=com.atmezai.admin.admin' },
       { label: 'Employee App', url: 'https://play.google.com/store/apps/details?id=com.atmezai.employee.atmezai_employee' },
     ],
   },
   {
-    id: 'taskhive',
-    i18nKey: 'projects.taskhive',
+    id: 'studydesk',
+    i18nKey: 'projects.studydesk',
     type: 'web', // React web app
-    stack: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'Ant Design', 'Multer', 'Mongoose', 'REST APIs'],
-    color: '#f59e0b',
-    emoji: '📋',
-    github: 'https://github.com/azzamabdulkhadar/TaskHive.git',
-    images: [taskhiveEvents, taskhiveNotes, taskhiveTasks],
+    stack: ['React.js', 'Redux Toolkit', 'Node.js', 'Express.js', 'MongoDB', 'Mongoose', 'JWT', 'Multer', 'Recharts', 'Framer Motion'],
+    color: '#3b82f6',
+    emoji: '📚',
+    github: 'https://github.com/azzamabdulkhadar/StudyDesk.git',
+    images: [studydeskDashboard, studydeskMyDay, studydeskNotes, studydeskActivity, studydeskSettings],
   },
   {
     id: 'bloodhub',

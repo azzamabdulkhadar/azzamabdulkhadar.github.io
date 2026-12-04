@@ -7,6 +7,7 @@ import GamesModal from './games/GamesModal';
 import RollText from './fx/RollText';
 import Magnetic from './fx/Magnetic';
 import { EASE_OUT, EASE_IN_OUT, scrollToId } from '../lib/motion';
+import { SITE_YEAR } from '../lib/year';
 
 const LANGUAGES = {
   en: { code: 'en', short: 'EN', name: 'English' },
@@ -116,14 +117,14 @@ export default function Navbar() {
                 <span className="nav-logo-stack">
                   <span className="nav-logo-word">
                     Azzam
-                    <sup>©{String(new Date().getFullYear()).slice(2)}</sup>
+                    <sup>©{String(SITE_YEAR).slice(2)}</sup>
                   </span>
                   <span className="nav-logo-sub">Abdul Khadar</span>
                 </span>
                 <span className="nav-logo-stack nav-logo-copy" aria-hidden="true">
                   <span className="nav-logo-word">
                     Azzam
-                    <sup>©{String(new Date().getFullYear()).slice(2)}</sup>
+                    <sup>©{String(SITE_YEAR).slice(2)}</sup>
                   </span>
                   <span className="nav-logo-sub">Abdul Khadar</span>
                 </span>

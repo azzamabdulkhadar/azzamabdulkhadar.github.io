@@ -9,6 +9,7 @@ import ScrambleText from './fx/ScrambleText';
 import Magnetic from './fx/Magnetic';
 import RollText from './fx/RollText';
 import { EASE_OUT, scrollToId } from '../lib/motion';
+import { SITE_YEAR } from '../lib/year';
 
 const HeroScene = lazy(() => import('./hero/HeroScene'));
 
@@ -143,7 +144,7 @@ export default function Hero() {
           </div>
           <div className="hero-meta-item hero-meta-right">
             <span className="hero-meta-k">Portfolio</span>
-            <span>©{new Date().getFullYear()}</span>
+            <span>©{SITE_YEAR}</span>
           </div>
         </motion.div>
 

@@ -45,13 +45,13 @@
   "about": {
     "label": "About Me",
     "heading": "Turning ideas into real products",
-    "para1": "I'm a Full Stack and Mobile App Developer from Hyderabad, India, with a B.Tech in Computer Science from VTU. Experienced in delivering production-ready applications with clean architecture, efficient state management, and measurable improvements in speed and usability.",
+    "para1": "I'm a Full Stack and Mobile App Developer from Hyderabad, India, with a B.Tech in Computer Science from VTU. I build web apps with the MERN stack and mobile apps with Flutter, with a focus on clean architecture, reliable state management, and interfaces that feel fast and easy to use.",
     "para2_prefix": "At ",
     "para2_company": "Atmez AI Solutions",
-    "para2_suffix": ", I engineer and maintain 4+ production Flutter apps across HR, education, and productivity domains, building 100+ responsive UI screens and integrating 20+ REST APIs for real-time data synchronization.",
+    "para2_suffix": ", I build production Flutter apps across HR, education, and productivity domains, crafting responsive UI screens and reusable widgets, and integrating REST APIs with state management for real-time data and a smoother user experience.",
     "para3_prefix": "Previously at ",
-    "para3_company": "Zenexis Solutions Pvt Ltd",
-    "para3_suffix": ", I collaborated on 2+ full-stack MERN applications with 15+ REST APIs, reducing backend response times by 30% through query optimization and scalable schema redesign.",
+    "para3_company": "PerfAI, Inc.",
+    "para3_suffix": ", I worked on an AI-powered software testing platform, running API and security tests with Postman and writing automated test scripts. I adapted quickly, kept my performance consistent throughout the internship, and collaborated closely with the engineering team.",
     "stats": {
       "projectsBuilt": "Projects Built",
       "apiEndpoints": "API Endpoints",
@@ -100,46 +100,46 @@
     "viewAllGithub": "View All on GitHub",
     "technologiesUsed": "Technologies Used",
     "liveApp": "Live App",
-    "ems": {
-      "title": "Employee Management System (EMS)",
+    "staffsuite": {
+      "title": "StaffSuite",
       "date": "Present",
-      "shortDescription": "A comprehensive Flutter-based system for managing employee tasks, attendance, and profiles with REST API integration and optimized performance.",
-      "description": "A comprehensive Flutter-based Employee Management System designed to streamline employee tasks, attendance tracking, and profile management. Built with reusable UI components and integrated with a MySQL backend through REST APIs using Dio, following clean architecture principles for maintainability.",
+      "shortDescription": "A Flutter workforce and HR platform with admin and employee apps for attendance, leave, WFH, payroll and teams, secured by role-based access.",
+      "description": "StaffSuite is a cross-platform workforce and HR management platform built with Flutter. Company owners and invited admins manage employees, attendance, payroll, leave, work-from-home, teams, projects, task sheets, holidays, notices and the company subscription, while employees check in and request leave from their own app. Role-based access means HR, managers, accountants and viewers only see the features they are allowed to use.",
       "highlights": [
-        "Structured highly reusable UI components for improved scalability and maintainability",
-        "Integrated RESTful APIs with MySQL backend using Dio for efficient data handling",
-        "Enhanced app performance by reducing unnecessary widget rebuilds",
-        "Optimized rendering techniques resulting in smoother and more responsive user experience",
-        "Implemented clean architecture principles for better code organization"
+        "Role-based access for owners and invited admins (HR, Manager, Accountant, Viewer), with backend permissions overriding role defaults",
+        "Fast startup: Firebase and local storage initialise in parallel on the splash screen, with local JWT expiry checks and silent token refresh",
+        "Offline resilience through a connectivity wrapper, response caching and a cached subscription status fallback",
+        "Push and local notifications with Firebase Cloud Messaging, de-duplicated so no alert appears twice",
+        "Monthly attendance and payroll reports exported as PDF, with dashboard charts built on fl_chart"
       ],
       "coreFeatures": [
-        "Employee profile management and task assignment",
-        "Attendance tracking with daily and monthly reports",
-        "Role-based dashboards for admins and employees",
-        "Task management and progress monitoring",
-        "Secure authentication and data management",
-        "Provider-based state management for efficient UI updates"
+        "Today's attendance dashboard with a Present / Absent / Leave donut chart",
+        "Attendance overview with All / Present / Absent / Leave tabs, WFH badges and holiday handling",
+        "Leave and work-from-home requests with approve/reject, custom leave types and leave policies",
+        "Payroll records with create, edit and mark-as-credited",
+        "Teams, projects, positions and daily task sheets",
+        "Device check-in approvals, employee complaints, notice board and subscription management"
       ]
     },
-    "taskhive": {
-      "title": "TaskHive",
+    "studydesk": {
+      "title": "StudyDesk",
       "date": "06/2025",
-      "shortDescription": "A scalable MERN-based task management platform with lead tracking, scheduling, and secure API-driven workflows.",
-      "description": "A scalable MERN-based task management platform built to help teams and individuals organize tasks, track progress, manage leads, and streamline day-to-day collaboration through secure APIs and responsive workflows.",
+      "shortDescription": "A full-stack MERN workspace for students to plan the day, keep notes, track events and handle campus tasks like attendance, GPA and exam timetables.",
+      "description": "StudyDesk is a personal workspace for students: plan your day, keep notes, track events and the people you deal with, and handle everyday college tasks such as attendance, GPA and exam timetables. It is a full-stack MERN app with JWT authentication, per-user data, and light and dark themes.",
       "highlights": [
-        "Improved API response time by 30% through database query optimization",
-        "Built secure RESTful APIs with authenticated file upload and document handling",
-        "Developed a responsive Ant Design interface for fast and intuitive task workflows",
-        "Optimized MongoDB/Mongoose operations for scalability and consistent performance",
-        "Implemented complete CRUD workflows for task management, lead tracking, and scheduling"
+        "JWT authentication with bcrypt-hashed passwords, with every record scoped to the logged-in user",
+        "Rich-text notes with tags, pinning, archiving and file attachments, plus an in-app viewer for images, PDF, video and audio",
+        "Time-based My Day timeline with Pending / Done / Skipped states and a live NOW marker",
+        "Campus tools: attendance calculator, credit-weighted GPA/CGPA, and an exam timetable with countdown and PDF export",
+        "Hardened Express 5 API with Helmet, a CORS allow-list, rate limiting and validated Multer uploads (10 MB cap)"
       ],
       "coreFeatures": [
-        "Task creation, assignment, and real-time status tracking",
-        "Lead management and progress monitoring",
-        "Secure file attachment and document management",
-        "Advanced filtering, sorting, and search functionality",
-        "User authentication with role-based access control",
-        "Responsive dashboard for activity overview and task monitoring"
+        "Dashboard with totals, engagement pipeline and priority charts, and recent activity",
+        "Events with status, priority, location and reminders",
+        "Engagement pipeline for contacts and enquiries with follow-up dates",
+        "College contacts directory with categories, favourites and call/email buttons",
+        "Global search across notes, events and engagements",
+        "Paginated activity log, settings with a croppable profile photo, and light/dark themes"
       ]
     },
     "bloodhub": {
@@ -177,12 +177,12 @@
       "location": "Hyderabad, Telangana",
       "period": "01/2026 – Present",
       "responsibilities": [
-        "Engineered and maintained 4+ production Flutter apps across HR, education, and productivity domains (incl. EMS & Master Admin), serving real users.",
-        "Built 100+ responsive UI screens and integrated 20+ RESTful APIs for real-time data synchronization, enhancing functionality and user engagement.",
-        "Crafted role-based UI components for dashboards, attendance tracking, and employee workflows with REST API integration using HTTP/Dio and a MySQL backend.",
-        "Implemented Provider-based state management for efficient UI updates.",
-        "Optimized UI performance by 20–30% via efficient state management and widget rendering, cutting crash rate by 15%.",
-        "Collaborated in Agile teams for feature delivery, debugging, and iterative improvements."
+        "Build and maintain production Flutter apps across HR, education, and productivity domains, including the StaffSuite Admin and Employee apps used by real companies.",
+        "Craft responsive UI screens and reusable widgets that turn designs into consistent, maintainable interfaces.",
+        "Integrate REST APIs with JWT authentication, Firebase Cloud Messaging, Google Maps, and local storage for real-time, reliable data.",
+        "Implement role-based access control, GPS-based attendance, device registration, and approval workflows for leave and work-from-home requests.",
+        "Manage app state with Provider and reduce unnecessary widget rebuilds for smoother, more responsive screens.",
+        "Work in an Agile team on feature delivery, debugging, and iterative improvements."
       ]
     },
     "job2": {
@@ -193,7 +193,7 @@
       "responsibilities": [
         "Collaborated on 2+ full-stack MERN applications with 15+ REST APIs, reducing backend response times by 30% through Mongoose query optimization and scalable database schema redesign.",
         "Implemented 5+ secure React.js interfaces with file uploads (Multer) and production-ready APIs, reducing form error rates by 20%.",
-        "Built and deployed TaskHive, a task management platform with real-time data handling, responsive UI using Vite, Bootstrap, and Ant Design.",
+        "Built and deployed StudyDesk, a task management platform with real-time data handling, responsive UI using Vite, Bootstrap, and Ant Design.",
         "Configured CORS for secure cross-origin access across multiple domains.",
         "Conducted peer code reviews and resolved high-priority bugs, contributing to on-time releases and improved application stability.",
         "Contributed to Agile workflows including sprint planning, code reviews, and debugging."
@@ -206,10 +206,11 @@
       "period": "03/2025 – 09/2025",
       "responsibilities": [
         "Completed a 6-month internship at PerfAI, Inc., an AI-driven performance testing platform based in Santa Clara, CA.",
-        "Demonstrated commitment, professionalism, and a willingness to learn throughout the internship period.",
+        "Demonstrated professionalism, adaptability, and a strong willingness to learn while contributing to assigned tasks and responsibilities.",
         "Gained hands-on exposure to AI/ML-powered performance and API testing methodologies.",
         "Collaborated with cross-functional teams on quality assurance and automation workflows.",
-        "Contributed to internal projects focused on performance optimization and testing strategies."
+        "Contributed to internal projects focused on performance optimization and testing strategies.",
+        "Maintained consistent performance throughout the internship, meeting expectations and collaborating effectively in a professional work environment."
       ]
     },
     "showMore": "Show {{n}} more",
@@ -255,7 +256,7 @@
     "invalidEmail": "Please enter a valid email address."
   },
   "footer": {
-    "text": "© 2026 Azzam Abdul Khadar. All rights reserved.",
+    "text": "© 2027 Azzam Abdul Khadar. All rights reserved.",
     "navigate": "Navigate",
     "elsewhere": "Elsewhere",
     "localTime": "Local time",
@@ -333,7 +334,7 @@
       "additionalNotes": "Additional Notes"
     },
     "placeholders": {
-      "projectTitle": "e.g. TaskHive, BloodHub, My Startup App",
+      "projectTitle": "e.g. StudyDesk, BloodHub, My Startup App",
       "projectOverview": "Briefly describe what you want to build and the problem it solves...",
       "coreFeatures": "List the key features you need (e.g. user auth, dashboard, payments, notifications)...",
       "referenceLinks": "Any existing products, competitors, or design references (URLs)...",
