@@ -16,16 +16,16 @@ const JOBS = [
     techs: ['Flutter', 'Dart', 'REST APIs', 'Dio', 'MySQL', 'Provider', 'Agile'],
   },
   {
-    id: 'zenexis',
-    i18nKey: 'experience.job2',
-    url: 'https://zenexistech.com/',
-    techs: ['React.js', 'Vite', 'Node.js', 'Express.js', 'MongoDB', 'Bootstrap', 'Ant Design', 'Agile'],
-  },
-  {
     id: 'perfai',
     i18nKey: 'experience.job3',
     url: 'https://perfai.ai/',
     techs: ['AI/ML', 'Performance Testing', 'API Testing', 'Automation', 'Quality Assurance'],
+  },
+  {
+    id: 'zenexis',
+    i18nKey: 'experience.job2',
+    url: 'https://zenexistech.com/',
+    techs: ['React.js', 'Vite', 'Node.js', 'Express.js', 'MongoDB', 'Bootstrap', 'Ant Design', 'Agile'],
   },
 ];
 

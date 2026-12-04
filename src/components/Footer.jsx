@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import ProximityText from './fx/ProximityText';
 import RollText from './fx/RollText';
 import Magnetic from './fx/Magnetic';
+import { SITE_YEAR } from '../lib/year';
 
 const SECTIONS = ['about', 'skills', 'projects', 'experience', 'education', 'certificates', 'contact'];
 const ELSEWHERE = [
@@ -42,7 +43,7 @@ const toTop = () => {
 export default function Footer() {
   const { t } = useTranslation();
   const time = useIstTime();
-  const year = new Date().getFullYear();
+  const year = SITE_YEAR;
 
   return (
     <footer className="ft">

@@ -47,7 +47,7 @@ export default function About() {
           </motion.div>
           <motion.div className="about-story-item" {...reveal(0.12)}>
             <span className="t-mono about-story-k">{t('about.before')}</span>
-            <p>{t('about.para3_prefix')}{companyLink('https://zenexistech.com/', t('about.para3_company'))}{t('about.para3_suffix')}</p>
+            <p>{t('about.para3_prefix')}{companyLink('https://perfai.ai/', t('about.para3_company'))}{t('about.para3_suffix')}</p>
           </motion.div>
         </div>
 

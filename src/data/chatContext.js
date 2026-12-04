@@ -27,17 +27,17 @@ About Azzam:
 
 ### Experience:
 1. **Mobile App Developer Trainee** at **Atmez AI Solutions**, Hyderabad, Telangana (01/2026 – Present)
-   - Engineered and maintained 4+ production Flutter apps across HR, education, and productivity domains (incl. EMS & Master Admin), serving real users
-   - Built 100+ responsive UI screens and integrated 20+ RESTful APIs for real-time data synchronization
-   - Crafted role-based UI components for dashboards, attendance tracking, and employee workflows with HTTP/Dio and MySQL backend
-   - Implemented Provider-based state management for efficient UI updates
-   - Optimized UI performance by 20–30% via efficient state management and widget rendering, cutting crash rate by 15%
-   - Collaborated in Agile teams for feature delivery, debugging, and iterative improvements
+   - Builds and maintains production Flutter apps across HR, education, and productivity domains, including the StaffSuite Admin and Employee apps used by real companies
+   - Crafts responsive UI screens and reusable widgets that turn designs into consistent, maintainable interfaces
+   - Integrates REST APIs with JWT authentication, Firebase Cloud Messaging, Google Maps, and local storage
+   - Implements role-based access control, GPS-based attendance, device registration, and approval workflows for leave and WFH requests
+   - Manages app state with Provider and reduces unnecessary widget rebuilds for smoother screens
+   - Works in an Agile team on feature delivery, debugging, and iterative improvements
 
 2. **Full Stack Trainee** at **Zenexis Solutions Pvt Ltd**, Bidar, Karnataka (02/2025 – 06/2025)
    - Collaborated on 2+ full-stack MERN applications with 15+ REST APIs, reducing backend response times by 30% through Mongoose query optimization and scalable database schema redesign
    - Implemented 5+ secure React.js interfaces with file uploads (Multer) and production-ready APIs, reducing form error rates by 20%
-   - Built and deployed TaskHive with real-time data handling, responsive UI using Vite, Bootstrap, and Ant Design
+   - Built and deployed StudyDesk (formerly TaskHive) with real-time data handling, responsive UI using Vite, Bootstrap, and Ant Design
    - Configured CORS for secure cross-origin access across multiple domains
    - Conducted peer code reviews and resolved high-priority bugs, contributing to on-time releases and improved application stability
    - Contributed to Agile workflows including sprint planning, code reviews, and debugging
@@ -45,6 +45,8 @@ About Azzam:
 3. **Intern** at **PerfAI, Inc.**, Santa Clara, CA, United States (Remote) (03/2025 – 09/2025)
    - Completed a 6-month internship at an AI-driven performance testing platform
    - Gained hands-on exposure to AI/ML-powered performance and API testing methodologies
+   - Demonstrated professionalism, adaptability, and a strong willingness to learn while contributing to assigned tasks
+   - Maintained consistent performance throughout the internship, meeting expectations and collaborating effectively
 
 ### Skills:
 - **Programming Languages:** \`JavaScript\`, \`TypeScript\`, \`Dart\`, \`Java\`, \`Python\`
@@ -57,8 +59,8 @@ About Azzam:
 - **Architecture:** System Design, Scalable Architecture, Agile/Scrum
 
 ### Projects:
-1. **Employee Management System (EMS)** (Present) – Flutter-based system for managing employee tasks, attendance, and profiles. Reusable UI components, REST API integration with MySQL via Dio, optimized rendering.
-2. **TaskHive** (06/2025) – MERN-based app for task management, lead tracking, and scheduling. 30% faster API response, secure file handling, responsive UI with Ant Design.
+1. **StaffSuite** (Present, formerly called EMS) – Cross-platform Flutter workforce/HR platform by Atmez.ai with an Admin app and an Employee app (both on Google Play). Admins manage employees, attendance (Present/Absent/Leave with WFH badges), leave and work-from-home requests, custom leave types and policies, payroll, teams, projects, positions, task sheets, holidays, notice board, device check-in approvals, complaints and the company subscription. Role-based access for owners and invited admins (HR, Manager, Accountant, Viewer). Fast parallel startup, local JWT expiry checks with token refresh, offline caching, Firebase Cloud Messaging notifications, PDF attendance/payroll reports, fl_chart charts. Stack: Flutter, Dart, Provider, REST APIs, Firebase, SharedPreferences, Google Maps.
+2. **StudyDesk** (06/2025, formerly TaskHive) – Full-stack MERN workspace for students: My Day timeline, rich-text notes with file attachments, events, engagements pipeline, activity log, and campus tools (attendance calculator, GPA/CGPA calculator, exam timetable with PDF export, college contacts). JWT auth with per-user data, Helmet/CORS/rate limiting, light and dark themes. Stack: React 19, Vite, Redux Toolkit, Recharts, Express 5, MongoDB/Mongoose, Multer. GitHub: https://github.com/azzamabdulkhadar/StudyDesk
 3. **BloodHub** (04/2025) – Full-stack MERN platform for blood donation coordination. Automated donor-recipient matching reducing manual effort by 30%, handles 100+ concurrent requests.
 
 ### Certificates:
@@ -71,7 +73,6 @@ About Azzam:
 
 ### Contact:
 - **Email:** azzamcse@gmail.com
-- **Phone:** +91 7349701430
 - **Location:** Hyderabad, Telangana
 - **GitHub:** github.com/azzamabdulkhadar
 - **LinkedIn:** linkedin.com/in/azzamabdulkhadar

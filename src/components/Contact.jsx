@@ -70,7 +70,6 @@ export default function Contact() {
   };
 
   const channels = [
-    { label: t('contact.phone'), value: '+91 73497 01430', href: 'tel:+917349701430' },
     { label: t('contact.location'), value: 'Hyderabad, Telangana', href: null },
     { label: t('contact.github'), value: '@azzamabdulkhadar', href: 'https://github.com/azzamabdulkhadar' },
     { label: t('contact.linkedin'), value: 'in/azzamabdulkhadar', href: 'https://linkedin.com/in/azzamabdulkhadar' },
