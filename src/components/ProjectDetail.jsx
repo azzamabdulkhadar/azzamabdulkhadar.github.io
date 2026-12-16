@@ -1,8 +1,9 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import SplitText from './fx/SplitText';
+import usePagePeel from './fx/usePagePeel';
 import { accentLast } from '../lib/motion';
 
 export default function ProjectDetail({ project, onClose }) {
@@ -15,6 +16,9 @@ export default function ProjectDetail({ project, onClose }) {
   const touchEndX = useRef(0);
 
   const isMobileApp = project?.type === 'mobile';
+  const reduce = useReducedMotion();
+  const { overlayRef, sheetRef, pageRef, flapWrapRef, flapRef, bandRef, requestClose, handleProps } =
+    usePagePeel({ onClose, reduce });
 
   const resetTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -42,19 +46,26 @@ export default function ProjectDetail({ project, onClose }) {
     resetTimer();
   }, [current, resetTimer]);
 
-  // Touch handlers for swipe
+  // Swipe on the image only. Taps on the arrows/bars are ignored here (they have
+  // their own click), and each gesture starts fresh so an old end position can't
+  // turn a tap into a second, phantom swipe.
   const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
+    if (e.target.closest('button')) { touchStartX.current = null; return; }
+    const t0 = e.touches[0];
+    touchStartX.current = t0.clientX;
+    touchEndX.current = t0.clientY; // reused: start Y, to tell swipes from scrolls
   };
 
-  const handleTouchMove = (e) => {
-    touchEndX.current = e.touches[0].clientX;
-  };
+  const handleTouchMove = () => {};
 
-  const handleTouchEnd = () => {
-    const diff = touchStartX.current - touchEndX.current;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) next();
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const t1 = e.changedTouches[0];
+    const dx = touchStartX.current - t1.clientX;
+    const dy = touchEndX.current - t1.clientY;
+    touchStartX.current = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx > 0) next();
       else prev();
     }
   };
@@ -62,7 +73,7 @@ export default function ProjectDetail({ project, onClose }) {
   // Keyboard navigation & body scroll lock
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
     };
@@ -72,7 +83,7 @@ export default function ProjectDetail({ project, onClose }) {
       document.removeEventListener('keydown', handleKey);
       document.body.style.overflow = '';
     };
-  }, [onClose, next, prev]);
+  }, [requestClose, next, prev]);
 
   // Auto-advance carousel
   useEffect(() => {
@@ -109,25 +120,26 @@ export default function ProjectDetail({ project, onClose }) {
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
+        ref={overlayRef}
+        initial={reduce ? { opacity: 0 } : false}
+        animate={reduce ? { opacity: 1 } : undefined}
+        onClick={requestClose}
         className="pd-overlay"
       >
-        <motion.div
+        <div
+          ref={sheetRef}
+          className="pd-sheet"
+          onClick={e => e.stopPropagation()}
+          style={{ '--pd-tint': project.color || 'var(--accent)' }}
+        >
+        <div
+          ref={pageRef}
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          initial={{ opacity: 0, y: 40, clipPath: 'inset(8% 4% 8% 4% round 20px)' }}
-          animate={{ opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0% round 20px)' }}
-          exit={{ opacity: 0, y: 40 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          onClick={e => e.stopPropagation()}
           className={`pd ${isMobileApp ? 'pd--mobile' : 'pd--web'}`}
-          style={{ '--pd-tint': project.color || 'var(--accent)' }}
         >
-          <button onClick={onClose} aria-label="Close" className="pd-close" data-cursor="">
+          <button onClick={requestClose} aria-label="Close" className="pd-close" data-cursor="">
             <X size={18} />
           </button>
 
@@ -247,7 +259,23 @@ export default function ProjectDetail({ project, onClose }) {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
+
+          {/* Back of the page while it is peeled (see usePagePeel) */}
+          <div ref={flapWrapRef} className="pd-flapwrap" aria-hidden="true">
+            <div ref={flapRef} className="pd-flap"><div ref={bandRef} className="pd-flap-band" /></div>
+          </div>
+          {!reduce && (
+            <button
+              type="button"
+              className="pd-peel"
+              aria-hidden="true"
+              tabIndex={-1}
+              title={t('projects.peelHint')}
+              {...handleProps}
+            />
+          )}
+        </div>
       </motion.div>
 
       <style>{pdStyles}</style>
@@ -264,17 +292,44 @@ const pdStyles = `
     display: flex; align-items: center; justify-content: center;
     padding: clamp(0.5rem, 2.5vw, 2rem);
   }
-  .pd {
+  .pd-sheet {
     position: relative;
     width: 100%; max-width: var(--container);
     height: 86vh; height: 86dvh;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 40px 120px -30px rgba(0,0,0,0.55);
+    /* Back of the paper, used by the peel flap */
+    --pf-base: color-mix(in srgb, var(--bg-secondary) 82%, var(--text-h));
+    --pf-hi: color-mix(in srgb, var(--bg-secondary) 45%, #fff);
+    --pf-deep: color-mix(in srgb, var(--bg-secondary) 66%, #000);
+    --pf-crease: color-mix(in srgb, var(--bg-secondary) 55%, #000);
+  }
+  /* While peeling, the rectangular shadow would outline the missing corner */
+  .pd-sheet.is-peeling { box-shadow: none; }
+  .pd {
+    position: relative;
+    width: 100%; height: 100%;
     display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     background: var(--bg-secondary);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
     overflow: hidden;
-    box-shadow: 0 40px 120px -30px rgba(0,0,0,0.55);
   }
+
+  .pd-flapwrap { position: absolute; inset: 0; pointer-events: none; z-index: 6; display: none; }
+  .pd-flap {
+    position: absolute; left: -100%; top: -100%; width: 300%; height: 300%;
+    background: var(--pf-base); overflow: hidden;
+  }
+  .pd-flap-band { position: absolute; left: 0; top: 0; transform-origin: 50% 0; }
+  .pd-peel {
+    position: absolute; right: 0; bottom: 0; z-index: 7;
+    width: 72px; height: 72px; padding: 0;
+    background: transparent; border: 0;
+    cursor: grab; touch-action: none;
+    border-bottom-right-radius: var(--radius-lg);
+  }
+  .pd-peel:active { cursor: grabbing; }
   .pd-close {
     position: absolute; top: 1rem; inset-inline-end: 1rem; z-index: 5;
     width: 42px; height: 42px; border-radius: 50%;
@@ -288,6 +343,9 @@ const pdStyles = `
   /* Stage */
   .pd-stage {
     position: relative; overflow: hidden;
+    /* Horizontal swipes belong to the carousel, not to the browser's back gesture */
+    touch-action: pan-y;
+    overscroll-behavior-x: contain;
     background:
       radial-gradient(120% 80% at 30% 20%, color-mix(in srgb, var(--pd-tint) 22%, transparent), transparent 60%),
       var(--bg-card);
@@ -325,6 +383,9 @@ const pdStyles = `
   .pd-bar:hover { background: var(--text-dim); }
   .pd-bar::before { content: ''; position: absolute; inset: -10px 0; }
   .pd-bar.is-on { background: var(--accent); }
+  /* The global touch rule gives every button a 44px min-height, which turned the
+     3px progress bars into big blocks on phones; ::before already widens the hit area. */
+  .pd-bar { min-height: 0; }
   .pd-arrows { display: flex; gap: 0.5rem; }
   .pd-arrow {
     width: 38px; height: 38px; border-radius: 50%;
@@ -407,13 +468,21 @@ const pdStyles = `
   :lang(ur) .pd-desc, :lang(ur) .pd-list li, :lang(ur) .pd-features li { line-height: 2.1; }
 
   @media (max-width: 820px) {
-    .pd { grid-template-columns: 1fr; grid-template-rows: 300px minmax(0, 1fr); height: 94dvh; }
+    .pd-sheet { height: 94dvh; }
+    .pd { grid-template-columns: 1fr; grid-template-rows: 300px minmax(0, 1fr); }
+    .pd-peel { width: 64px; height: 64px; }
     .pd-stage { border-inline-end: 0; border-bottom: 1px solid var(--border); }
-    .pd--mobile .pd-img { height: 84%; max-width: 46%; border-radius: 16px; }
+    .pd--mobile .pd-img { height: 92%; max-width: 70%; border-radius: 16px; }
+    .pd--web .pd-img { width: 94%; max-height: 94%; }
+    .pd-track { inset: 0 0 56px; }
+    .pd-controls { height: 56px; }
     .pd-title { font-size: clamp(1.8rem, 8vw, 2.6rem); }
   }
   @media (max-width: 480px) {
-    .pd { grid-template-rows: 240px minmax(0, 1fr); }
+    /* Bigger image area on phones: phone screenshots are tall, web ones are wide */
+    .pd--mobile { grid-template-rows: min(58dvh, 480px) minmax(0, 1fr); }
+    .pd--web { grid-template-rows: min(36dvh, 300px) minmax(0, 1fr); }
+    .pd--web .pd-img { width: 96%; border-radius: 10px; }
     .pd-controls { gap: 0.75rem; padding: 0 0.9rem; }
   }
 `;
