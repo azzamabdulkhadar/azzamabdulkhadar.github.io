@@ -162,7 +162,8 @@
         "Advanced search & filtering capabilities",
         "Real-time request lifecycle tracking from creation to fulfillment"
       ]
-    }
+    },
+    "peelHint": "Drag the corner to peel this page away"
   },
   "experience": {
     "label": "Experience",
